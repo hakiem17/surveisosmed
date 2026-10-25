@@ -28,12 +28,12 @@ export const OPT = {
     {
       v: "teknis",
       l: "Teknis",
-      d: "Pranata Komputer, pengelola data dan informasi, administrator aplikasi / website, operator / walidata pendukung, termasuk tenaga non-ASN",
+      d: "Jabatan Fungsional Tertentu (JFT), mis. Pranata Komputer, Statistisi, Arsiparis, Perencana, guru, tenaga kesehatan; pengelola data dan informasi, administrator aplikasi / website, operator / walidata pendukung, termasuk tenaga non-ASN",
     },
     {
       v: "pelaksana",
       l: "Pelaksana",
-      d: "Pejabat pengawas, pejabat fungsional lainnya, staf administrasi, petugas pelayanan publik, tenaga non-ASN lainnya",
+      d: "Pejabat pengawas, staf administrasi / pelaksana umum, petugas pelayanan publik, tenaga non-ASN lainnya",
     },
   ],
   A3: [
