@@ -11,6 +11,7 @@ const SENSITIVE_D1_KEYS = ["pribadi", "keuangan_rahasia", "kode_sandi"];
 
 const MENU_ITEMS = [
   { id: "resume", label: "Resume Semua Indikator", icon: "📑", desc: "Ringkasan pilar I-01 s/d I-16" },
+  { id: "resume_pd", label: "Resume Perangkat Daerah", icon: "🏛️", desc: "Statistik pengisian per OPD" },
   { id: "overview", label: "Ringkasan Eksekutif", icon: "📊", desc: "KPI utama, ILA, IKID & status" },
   { id: "adoption", label: "Pola & Aplikasi AI", icon: "🤖", desc: "Aplikasi, akun & use cases" },
   { id: "security", label: "Keamanan & Risiko", icon: "🛡️", desc: "Data sensitif, verifikasi & risiko" },
@@ -61,6 +62,13 @@ export default function DashboardClient({ initialData }) {
 
   const [indPage, setIndPage] = useState(1);
   const IND_PER_PAGE = 8; // 8 indikator per page (total 2 page untuk 16 indikator)
+
+  // Resume Perangkat Daerah state
+  const [rpdSearch, setRpdSearch] = useState("");
+  const [rpdStatus, setRpdStatus] = useState("all"); // "all", "sudah", "belum"
+  const [rpdSort, setRpdSort] = useState("terbanyak");
+  const [rpdPage, setRpdPage] = useState(1);
+  const RPD_PER_PAGE = 8;
 
   const pdMap = useMemo(() => {
     return Object.fromEntries(pdList.map((pd) => [pd.id, pd]));
@@ -334,6 +342,134 @@ export default function DashboardClient({ initialData }) {
   const totalPegawaiAll = useMemo(() => {
     return pdList.reduce((acc, p) => acc + (p.jumlah_pegawai || 0), 0);
   }, [pdList]);
+
+  // ================= RESUME PERANGKAT DAERAH =================
+  // Statistik pengisian per OPD (mengikuti filter klaster, tidak terpengaruh filter OPD)
+  const pdStats = useMemo(() => {
+    const base = respList.filter((r) => {
+      if (!r.consent) return false;
+      if (selectedCluster !== "all" && r.a2 !== selectedCluster) return false;
+      return true;
+    });
+
+    const statMap = {};
+    const ensure = (id) => {
+      const key = String(id);
+      if (!statMap[key]) {
+        statMap[key] = {
+          total: 0,
+          valid: 0,
+          flagged: 0,
+          kebijakan: 0,
+          teknis: 0,
+          pelaksana: 0,
+          users: 0,
+          last: null,
+        };
+      }
+      return statMap[key];
+    };
+
+    base.forEach((r) => {
+      if (r.a1_pd_id == null) return;
+      const st = ensure(r.a1_pd_id);
+      st.total++;
+      if (r.flag_fast || r.flag_straightline) st.flagged++;
+      else st.valid++;
+      if (r.a2 && st[r.a2] !== undefined) st[r.a2]++;
+      if (r.c1 && r.c1 !== "belum") st.users++;
+      if (r.created_at && (!st.last || r.created_at > st.last)) st.last = r.created_at;
+    });
+
+    // Gabungkan dengan master: OPD aktif + OPD non-aktif yang memiliki respons
+    const rows = pdList
+      .filter((pd) => pd.aktif !== false || statMap[String(pd.id)])
+      .map((pd) => {
+        const st = statMap[String(pd.id)] || ensure(pd.id);
+        const pegawai = pd.jumlah_pegawai || 0;
+        const coverage = pegawai > 0 ? Math.min(100, Math.round((st.total / pegawai) * 100)) : null;
+        return { ...pd, ...st, coverage, adoption: st.total ? Math.round((st.users / st.total) * 100) : 0 };
+      });
+
+    // Respons dengan OPD yang tidak dikenal di master
+    const knownIds = new Set(pdList.map((pd) => String(pd.id)));
+    const unknownTotal = Object.entries(statMap)
+      .filter(([id]) => !knownIds.has(id))
+      .reduce((acc, [, st]) => acc + st.total, 0);
+
+    const totalResp = rows.reduce((a, r) => a + r.total, 0);
+    const filled = rows.filter((r) => r.total > 0).length;
+    const maxTotal = rows.reduce((m, r) => Math.max(m, r.total), 0);
+    const withPegawai = rows.filter((r) => (r.jumlah_pegawai || 0) > 0);
+    const pegawaiFilled = withPegawai.reduce((a, r) => a + r.jumlah_pegawai, 0);
+    const respWithPegawai = withPegawai.reduce((a, r) => a + r.total, 0);
+
+    return {
+      rows,
+      totalResp,
+      filled,
+      notFilled: rows.length - filled,
+      totalPd: rows.length,
+      avgPerPd: filled ? (totalResp / filled).toFixed(1) : "0",
+      maxTotal,
+      unknownTotal,
+      overallCoverage: pegawaiFilled > 0 ? Math.round((respWithPegawai / pegawaiFilled) * 100) : null,
+      top: [...rows].sort((a, b) => b.total - a.total).filter((r) => r.total > 0).slice(0, 5),
+    };
+  }, [respList, pdList, selectedCluster]);
+
+  const filteredPdStats = useMemo(() => {
+    let list = pdStats.rows;
+    if (rpdStatus === "sudah") list = list.filter((r) => r.total > 0);
+    else if (rpdStatus === "belum") list = list.filter((r) => r.total === 0);
+    if (rpdSearch) {
+      const q = rpdSearch.toLowerCase();
+      list = list.filter((r) => r.nama?.toLowerCase().includes(q) || r.kode?.toLowerCase().includes(q));
+    }
+    const sorted = [...list];
+    if (rpdSort === "terbanyak") sorted.sort((a, b) => b.total - a.total || (a.urutan || 0) - (b.urutan || 0));
+    else if (rpdSort === "tersedikit") sorted.sort((a, b) => a.total - b.total || (a.urutan || 0) - (b.urutan || 0));
+    else if (rpdSort === "cakupan") sorted.sort((a, b) => (b.coverage ?? -1) - (a.coverage ?? -1));
+    else if (rpdSort === "nama") sorted.sort((a, b) => (a.nama || "").localeCompare(b.nama || "", "id"));
+    else sorted.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+    return sorted;
+  }, [pdStats, rpdStatus, rpdSearch, rpdSort]);
+
+  const totalRpdPages = Math.ceil(filteredPdStats.length / RPD_PER_PAGE) || 1;
+  const paginatedPdStats = useMemo(() => {
+    const start = (rpdPage - 1) * RPD_PER_PAGE;
+    return filteredPdStats.slice(start, start + RPD_PER_PAGE);
+  }, [filteredPdStats, rpdPage]);
+
+  const handleExportPdStats = () => {
+    const header = ["No", "Kode", "Perangkat Daerah", "Kelompok", "Jumlah Pegawai", "Total Pengisian", "Valid", "Anomali", "Kebijakan", "Teknis", "Pelaksana", "Cakupan (%)", "Pengisian Terakhir"];
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = filteredPdStats.map((r, i) =>
+      [
+        i + 1,
+        r.kode,
+        r.nama,
+        r.kelompok,
+        r.jumlah_pegawai ?? "",
+        r.total,
+        r.valid,
+        r.flagged,
+        r.kebijakan,
+        r.teknis,
+        r.pelaksana,
+        r.coverage ?? "",
+        r.last ? new Date(r.last).toLocaleString("id-ID") : "",
+      ].map(esc).join(",")
+    );
+    const csv = "\uFEFF" + [header.map(esc).join(","), ...lines].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `resume-perangkat-daerah-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   // Master PD Handlers
   const handleOpenCreate = () => {
@@ -794,6 +930,230 @@ export default function DashboardClient({ initialData }) {
                       </p>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* ================= HALAMAN: RESUME PERANGKAT DAERAH ================= */}
+              {activePage === "resume_pd" && (
+                <div className={`card ${s.tablePaneCard}`}>
+                  {/* SUMMARY CARDS */}
+                  <div className={s.pdSummaryRow}>
+                    <div className={s.pdSummaryCard}>
+                      <span className="xs faint">Total Pengisian</span>
+                      <strong style={{ color: "var(--primary)" }}>{pdStats.totalResp.toLocaleString("id-ID")} Respons</strong>
+                      <span className="xs muted">
+                        {pdStats.overallCoverage != null ? `Cakupan ${pdStats.overallCoverage}% dari total pegawai` : "Rata-rata " + pdStats.avgPerPd + " / OPD"}
+                      </span>
+                    </div>
+                    <div className={s.pdSummaryCard}>
+                      <span className="xs faint">OPD Sudah Mengisi</span>
+                      <strong style={{ color: "var(--accent)" }}>
+                        {pdStats.filled} <small className="xs faint">/ {pdStats.totalPd}</small>
+                      </strong>
+                      <div className={s.barTrackCompact}>
+                        <div
+                          className={s.barFillCompact}
+                          style={{ width: `${pdStats.totalPd ? Math.round((pdStats.filled / pdStats.totalPd) * 100) : 0}%`, background: "var(--accent)" }}
+                        />
+                      </div>
+                    </div>
+                    <div className={s.pdSummaryCard}>
+                      <span className="xs faint">OPD Belum Mengisi</span>
+                      <strong style={{ color: pdStats.notFilled > 0 ? "var(--warn)" : "var(--primary)" }}>{pdStats.notFilled} Unit</strong>
+                      <button
+                        type="button"
+                        className={s.linkBtn}
+                        onClick={() => { setRpdStatus("belum"); setRpdPage(1); }}
+                      >
+                        Lihat daftar →
+                      </button>
+                    </div>
+                    <div className={s.pdSummaryCard}>
+                      <span className="xs faint">Rata-rata per OPD Terisi</span>
+                      <strong style={{ color: "#c4b5fd" }}>{pdStats.avgPerPd} Respons</strong>
+                      <span className="xs muted" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        Tertinggi: {pdStats.top[0] ? `${pdStats.top[0].kode || pdStats.top[0].nama} (${pdStats.top[0].total})` : "—"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* TOOLBAR */}
+                  <div className={s.crudToolbar}>
+                    <div className={s.crudFilters}>
+                      <input
+                        type="text"
+                        className="input"
+                        id="rpd-search"
+                        placeholder="🔍 Cari nama atau kode OPD..."
+                        value={rpdSearch}
+                        onChange={(e) => { setRpdSearch(e.target.value); setRpdPage(1); }}
+                        style={{ minWidth: 230, fontSize: "0.82rem", padding: "6px 12px" }}
+                      />
+                      <div className="row gap-1">
+                        {[
+                          { v: "all", l: `Semua (${pdStats.totalPd})` },
+                          { v: "sudah", l: `✓ Sudah (${pdStats.filled})` },
+                          { v: "belum", l: `⏳ Belum (${pdStats.notFilled})` },
+                        ].map((o) => (
+                          <button
+                            key={o.v}
+                            type="button"
+                            id={`rpd-status-${o.v}`}
+                            className={`btn btn-sm ${rpdStatus === o.v ? (o.v === "belum" ? "btn-danger" : "btn-primary") : "btn-ghost"}`}
+                            style={{ fontSize: "0.75rem", padding: "4px 10px" }}
+                            onClick={() => { setRpdStatus(o.v); setRpdPage(1); }}
+                          >
+                            {o.l}
+                          </button>
+                        ))}
+                      </div>
+                      <select
+                        className="select"
+                        id="rpd-sort"
+                        value={rpdSort}
+                        onChange={(e) => { setRpdSort(e.target.value); setRpdPage(1); }}
+                        style={{ fontSize: "0.82rem", padding: "6px 28px 6px 10px" }}
+                      >
+                        <option value="terbanyak">Urut: Pengisian Terbanyak</option>
+                        <option value="tersedikit">Urut: Pengisian Tersedikit</option>
+                        <option value="cakupan">Urut: Cakupan Tertinggi</option>
+                        <option value="nama">Urut: Nama (A–Z)</option>
+                        <option value="urutan">Urut: Urutan Master</option>
+                      </select>
+                    </div>
+
+                    <div className="row" style={{ gap: 10 }}>
+                      <button type="button" className="btn btn-ghost btn-sm" id="btn-export-rpd" onClick={handleExportPdStats}>
+                        ⬇ Unduh Resume
+                      </button>
+                      <div className={s.pagingControls}>
+                        <span className="xs muted">
+                          Hal. {rpdPage} dari {totalRpdPages} ({filteredPdStats.length} OPD)
+                        </span>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          disabled={rpdPage <= 1}
+                          onClick={() => setRpdPage((p) => Math.max(1, p - 1))}
+                        >
+                          ‹
+                        </button>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          disabled={rpdPage >= totalRpdPages}
+                          onClick={() => setRpdPage((p) => Math.min(totalRpdPages, p + 1))}
+                        >
+                          ›
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* TABLE */}
+                  <div className={s.tableContainer}>
+                    <table className={s.dataTable}>
+                      <thead>
+                        <tr>
+                          <th style={{ width: 44 }}>No</th>
+                          <th>Perangkat Daerah</th>
+                          <th style={{ width: 220 }}>Jumlah Pengisian</th>
+                          <th style={{ textAlign: "center" }}>Valid / Anomali</th>
+                          <th style={{ textAlign: "center" }}>Klaster (K / T / P)</th>
+                          <th style={{ textAlign: "right" }}>Cakupan</th>
+                          <th>Terakhir Mengisi</th>
+                          <th style={{ textAlign: "center" }}>Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedPdStats.length === 0 ? (
+                          <tr>
+                            <td colSpan={8} style={{ textAlign: "center", padding: "40px 16px" }} className="muted">
+                              Tidak ada Perangkat Daerah yang sesuai filter.
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedPdStats.map((r, idx) => {
+                            const barPct = pdStats.maxTotal ? Math.round((r.total / pdStats.maxTotal) * 100) : 0;
+                            return (
+                              <tr key={r.id}>
+                                <td className="xs faint">{(rpdPage - 1) * RPD_PER_PAGE + idx + 1}</td>
+                                <td>
+                                  <strong className="small">{r.nama}</strong>
+                                  <div className="row gap-1" style={{ marginTop: 3 }}>
+                                    <span className="badge accent" style={{ fontSize: "0.66rem", padding: "1px 6px" }}>{r.kode || "—"}</span>
+                                    <span className="xs faint">{r.kelompok}</span>
+                                    {r.aktif === false && <span className="badge warn" style={{ fontSize: "0.66rem", padding: "1px 6px" }}>Non-Aktif</span>}
+                                  </div>
+                                </td>
+                                <td>
+                                  <div className={s.countCell}>
+                                    <strong className={s.countValue} style={{ color: r.total ? "var(--text)" : "var(--text-3, var(--text-2))" }}>
+                                      {r.total}
+                                    </strong>
+                                    <div className={s.barTrackCompact} style={{ flex: 1 }}>
+                                      <div className={s.barFillCompact} style={{ width: `${barPct}%` }} />
+                                    </div>
+                                  </div>
+                                </td>
+                                <td style={{ textAlign: "center" }}>
+                                  {r.total === 0 ? (
+                                    <span className="badge warn" style={{ fontSize: "0.7rem" }}>Belum Mengisi</span>
+                                  ) : (
+                                    <span className="small">
+                                      <strong style={{ color: "var(--primary)" }}>{r.valid}</strong>
+                                      <span className="faint"> / </span>
+                                      <strong style={{ color: r.flagged ? "var(--danger)" : "var(--text-2)" }}>{r.flagged}</strong>
+                                    </span>
+                                  )}
+                                </td>
+                                <td style={{ textAlign: "center" }}>
+                                  <span className="small" title="Kebijakan / Teknis / Pelaksana">
+                                    {r.kebijakan} / {r.teknis} / {r.pelaksana}
+                                  </span>
+                                </td>
+                                <td style={{ textAlign: "right" }}>
+                                  {r.coverage != null ? (
+                                    <span
+                                      className={`badge ${r.coverage >= 50 ? "" : r.coverage >= 20 ? "accent" : "warn"}`}
+                                      style={{ fontSize: "0.72rem" }}
+                                      title={`${r.total} dari ${r.jumlah_pegawai} pegawai`}
+                                    >
+                                      {r.coverage}%
+                                    </span>
+                                  ) : (
+                                    <span className="xs faint" title="Jumlah pegawai belum diisi di Master PD">—</span>
+                                  )}
+                                </td>
+                                <td className="xs muted">
+                                  {r.last ? new Date(r.last).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}
+                                </td>
+                                <td style={{ textAlign: "center" }}>
+                                  <button
+                                    type="button"
+                                    className={s.tableBtn}
+                                    disabled={r.total === 0}
+                                    title="Lihat resume indikator khusus OPD ini"
+                                    onClick={() => {
+                                      setSelectedPd(String(r.id));
+                                      setRespPage(1);
+                                      setActivePage("resume");
+                                    }}
+                                  >
+                                    🔎 Detail
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <p className="xs faint">
+                    Statistik mengikuti filter Klaster di atas{selectedCluster !== "all" ? ` (${selectedCluster})` : ""} dan hanya menghitung responden yang memberikan persetujuan.
+                    Cakupan = jumlah pengisian ÷ jumlah pegawai (Master PD).
+                    {pdStats.unknownTotal > 0 && ` Terdapat ${pdStats.unknownTotal} respons dengan OPD tidak terdaftar di master.`}
+                  </p>
                 </div>
               )}
 

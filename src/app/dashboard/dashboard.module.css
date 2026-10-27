@@ -795,3 +795,44 @@
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
+
+/* ================= RESUME PERANGKAT DAERAH ================= */
+.countCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.countValue {
+  font-size: 1.05rem;
+  font-weight: 800;
+  min-width: 32px;
+  text-align: right;
+}
+
+.linkBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-size: 0.74rem;
+  color: var(--primary);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.linkBtn:hover {
+  opacity: 0.75;
+  text-decoration: underline;
+}
+
+.tableBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1024px) {
+  .pdSummaryRow {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
