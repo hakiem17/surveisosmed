@@ -1,11 +1,45 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "motion/react";
+import gsap from "gsap";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { OPT, getIndeksCategory } from "@/lib/survey";
+import { getIndeksCategory } from "@/lib/survey";
 import s from "./dashboard.module.css";
+
+/* ------------------------------------------------------------------ */
+/* GSAP Animated Counter Component                                    */
+/* ------------------------------------------------------------------ */
+function GsapCounter({ value, decimals = 0, suffix = "" }) {
+  const elRef = useRef(null);
+  const prevVal = useRef(0);
+
+  useEffect(() => {
+    if (!elRef.current) return;
+    const target = Number(value) || 0;
+    const state = { val: prevVal.current };
+
+    const tween = gsap.to(state, {
+      val: target,
+      duration: 0.8,
+      ease: "power2.out",
+      onUpdate: () => {
+        if (elRef.current) {
+          elRef.current.textContent = state.val.toFixed(decimals) + suffix;
+        }
+      },
+      onComplete: () => {
+        prevVal.current = target;
+      },
+    });
+
+    return () => tween.kill();
+  }, [value, decimals, suffix]);
+
+  return <span ref={elRef}>{Number(value || 0).toFixed(decimals) + suffix}</span>;
+}
 
 const MENU_ITEMS = [
   { id: "resume", label: "Resume Semua Indikator", icon: "📑", desc: "Ringkasan pilar I-01 s/d I-16" },
@@ -465,28 +499,53 @@ export default function DashboardClient({ initialData }) {
 
         <nav className={s.sideNav} aria-label="Menu Dasbor">
           <span className={s.navSectionLabel}>PEMANTAUAN RESMI</span>
-          {MENU_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`${s.navBtn} ${activePage === item.id ? s.navBtnActive : ""}`}
-              onClick={() => setActivePage(item.id)}
-            >
-              <span className={s.navIcon}>{item.icon}</span>
-              <div>
-                <strong className={s.navTitle}>{item.label}</strong>
-                <small className={s.navDesc}>{item.desc}</small>
-              </div>
-            </button>
-          ))}
+          {MENU_ITEMS.map((item) => {
+            const isActive = activePage === item.id;
+            return (
+              <motion.button
+                key={item.id}
+                type="button"
+                className={`${s.navBtn} ${isActive ? s.navBtnActive : ""}`}
+                onClick={() => setActivePage(item.id)}
+                whileHover={{ x: 4 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.15 }}
+              >
+                <span className={s.navIcon}>{item.icon}</span>
+                <div style={{ flex: 1 }}>
+                  <strong className={s.navTitle}>{item.label}</strong>
+                  <small className={s.navDesc}>{item.desc}</small>
+                </div>
+                {isActive && (
+                  <motion.div
+                    layoutId="activeNavIndicator"
+                    style={{
+                      width: 3,
+                      height: "70%",
+                      borderRadius: 99,
+                      background: "var(--primary)",
+                      boxShadow: "0 0 10px var(--primary)",
+                    }}
+                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                  />
+                )}
+              </motion.button>
+            );
+          })}
         </nav>
 
         <div className={s.sideFoot}>
           <div className="row gap-2" style={{ justifyContent: "space-between", alignItems: "center" }}>
             <ThemeToggle />
-            <a href="/api/export" className="btn btn-primary btn-sm" download>
+            <motion.a
+              href="/api/export"
+              className="btn btn-primary btn-sm"
+              download
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+            >
               ⬇ Ekspor CSV
-            </a>
+            </motion.a>
           </div>
           <p className="xs faint" style={{ marginTop: "10px", textAlign: "center" }}>
             {userEmail}
@@ -496,514 +555,909 @@ export default function DashboardClient({ initialData }) {
 
       {/* MAIN PANE */}
       <main className={s.mainPane}>
-        {/* TOP FILTER BAR */}
-        <header className={s.topBar}>
-          <div className="row gap-2" style={{ alignItems: "center" }}>
-            <span className="small muted">Filter Wilayah:</span>
-            <select
-              className="select"
-              value={selectedKecamatan}
-              onChange={(e) => {
-                setSelectedKecamatan(e.target.value);
-                setRespPage(1);
-              }}
-              style={{ fontSize: "0.85rem", padding: "6px 12px", minWidth: "170px" }}
-            >
-              <option value="all">Semua Wilayah ({metrics.total})</option>
-              {kecamatanList.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.nama}
-                </option>
-              ))}
-            </select>
-
-            <span className="small muted" style={{ marginLeft: "12px" }}>Klaster:</span>
-            <select
-              className="select"
-              value={selectedKlaster}
-              onChange={(e) => {
-                setSelectedKlaster(e.target.value);
-                setRespPage(1);
-              }}
-              style={{ fontSize: "0.85rem", padding: "6px 12px" }}
-            >
-              <option value="all">Semua Klaster</option>
-              <option value="1">Klaster 1 (Follower Akun Resmi)</option>
-              <option value="2">Klaster 2 (Pernah Melihat)</option>
-              <option value="3">Klaster 3 (Belum Pernah / Non-Medsos)</option>
-            </select>
+        {/* TOP TOOLBAR */}
+        <header className={s.headerBar}>
+          <div className={s.pageHeading}>
+            <h2>{MENU_ITEMS.find((m) => m.id === activePage)?.label || "Dasbor Eksekutif"}</h2>
           </div>
 
-          <div className="row gap-2">
-            <Link href="/" className="btn btn-ghost btn-sm">
-              Beranda
-            </Link>
-            <Link href="/survei" className="btn btn-ghost btn-sm">
-              Formulir Survei
-            </Link>
+          <div className={s.toolbarFilters}>
+            <div className={s.filterField}>
+              <span className="xs muted">Wilayah:</span>
+              <select
+                className="select"
+                value={selectedKecamatan}
+                onChange={(e) => {
+                  setSelectedKecamatan(e.target.value);
+                  setRespPage(1);
+                }}
+                style={{ fontSize: "0.82rem", padding: "6px 10px", minWidth: "160px" }}
+              >
+                <option value="all">Semua Wilayah ({metrics.total})</option>
+                {kecamatanList.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.nama}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={s.filterField}>
+              <span className="xs muted">Klaster:</span>
+              <select
+                className="select"
+                value={selectedKlaster}
+                onChange={(e) => {
+                  setSelectedKlaster(e.target.value);
+                  setRespPage(1);
+                }}
+                style={{ fontSize: "0.82rem", padding: "6px 10px" }}
+              >
+                <option value="all">Semua Klaster</option>
+                <option value="1">Klaster 1 (Follower)</option>
+                <option value="2">Klaster 2 (Pernah Melihat)</option>
+                <option value="3">Klaster 3 (Belum / Non-Medsos)</option>
+              </select>
+            </div>
+
+            <div className="row gap-1" style={{ marginLeft: "6px" }}>
+              <Link href="/" className="btn btn-ghost btn-sm" style={{ fontSize: "0.8rem", padding: "6px 10px" }}>
+                Beranda
+              </Link>
+              <Link href="/survei" className="btn btn-ghost btn-sm" style={{ fontSize: "0.8rem", padding: "6px 10px" }}>
+                Kuesioner
+              </Link>
+            </div>
           </div>
         </header>
 
+        {/* NOTIFIKASI DEMO BANNER */}
         {isSampleData && (
-          <div style={{ padding: "10px 24px", background: "var(--accent-soft)", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
-            <span className="small" style={{ color: "var(--badge-accent-text)" }}>
-              ✨ <strong>Pratinjau Tampilan Baru (Data Simulasi KAK 2026):</strong> Anda sedang melihat simulasi 16 Indikator Media Sosial Pemkab HST. Data lapangan dari Supabase akan otomatis menggantikan simulasi ini setelah skema database aktif.
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            style={{
+              padding: "8px 24px",
+              background: "hsla(232, 86%, 68%, 0.12)",
+              borderBottom: "1px solid var(--border)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              fontSize: "0.82rem",
+            }}
+          >
+            <span style={{ color: "var(--badge-accent-text)" }}>
+              ✨ <strong>Mode Pratinjau Tampilan Baru (Data Simulasi KAK 2026):</strong> Visualisasi seluruh 16 Indikator Media Sosial Pemkab HST. Data lapangan riil akan otomatis aktif saat Supabase tersinkronisasi.
             </span>
-          </div>
+            <span className="badge accent" style={{ fontSize: "0.72rem" }}>
+              120 Sampel
+            </span>
+          </motion.div>
         )}
 
-        {/* PANE CONTENT */}
-        <div className={s.paneBody}>
-          {/* 1. RESUME SEMUA INDIKATOR */}
-          {activePage === "resume" && (
-            <div className={s.gridFlow}>
-              <div className={`card ${s.kpiCard}`}>
-                <span className="xs faint">TOTAL RESPONDEN</span>
-                <strong className={s.bigStat}>{metrics.total}</strong>
-                <span className="xs muted">
-                  {metrics.pctUserMedsos.toFixed(1)}% pengguna media sosial aktif
-                </span>
-              </div>
+        {/* VIEW CONTAINER DENGAN ANIMASI TRANSISI */}
+        <div className={s.viewContainer}>
+          <AnimatePresence mode="wait">
+            {/* 1. RESUME SEMUA INDIKATOR (6 PILAR RESMI KAK) */}
+            {activePage === "resume" && (
+              <motion.div
+                key="page-resume"
+                className={s.screenGridResume}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25, ease: "easeOut" }}
+              >
+                {/* PILAR 1: KETERPAPARAN & PENGIKUT */}
+                <motion.div
+                  className={s.pillarCard}
+                  whileHover={{ y: -3, transition: { duration: 0.2 } }}
+                >
+                  <div className={s.pillarHead}>
+                    <span className="badge">Pilar 1 · Jangkauan & Keterpaparan</span>
+                    <h4>Akses Media Sosial & Akun Pemkab</h4>
+                  </div>
+                  <div className={s.pillarBigScore}>
+                    <span className={s.scoreBig}>
+                      <GsapCounter value={metrics.pctUserMedsos} decimals={1} suffix="%" />
+                    </span>
+                    <div>
+                      <strong className="small">I-01 Pengguna Medsos</strong>
+                      <p className="xs faint">
+                        {metrics.userMedsos} dari {metrics.total} responden
+                      </p>
+                    </div>
+                  </div>
+                  <div className={s.pillarMetrics}>
+                    <div className={s.metricHighlight}>
+                      <div>
+                        <span className="xs faint">I-02 Keterpaparan Akun Resmi</span>
+                        <p className="small">Pernah melihat / mengikuti</p>
+                      </div>
+                      <strong style={{ color: "var(--primary)" }}>
+                        <GsapCounter value={metrics.pctKeterpaparan} decimals={1} suffix="%" />
+                      </strong>
+                    </div>
+                    <div className={s.metricHighlight}>
+                      <div>
+                        <span className="xs faint">I-03 Proporsi Pengikut (Follower)</span>
+                        <p className="small">Mengikuti minimal 1 akun resmi</p>
+                      </div>
+                      <strong style={{ color: "var(--accent)" }}>
+                        <GsapCounter value={metrics.pctPengikut} decimals={1} suffix="%" />
+                      </strong>
+                    </div>
+                  </div>
+                </motion.div>
 
-              <div className={`card ${s.kpiCard}`}>
-                <span className="xs faint">I-13 INDEKS EFEKTIVITAS MEDSOS (IEMS)</span>
-                <strong className={s.bigStat} style={{ color: "var(--primary)" }}>
-                  {metrics.avgIems.toFixed(1)}
-                  <small style={{ fontSize: "0.9rem" }}>/100</small>
-                </strong>
-                <span className="badge accent">{metrics.iemsCategory}</span>
-              </div>
+                {/* PILAR 2: PLATFORM & KEPERCAYAAN */}
+                <motion.div
+                  className={s.pillarCard}
+                  whileHover={{ y: -3, transition: { duration: 0.2 } }}
+                >
+                  <div className={s.pillarHead}>
+                    <span className="badge accent">Pilar 2 · Saluran & Kepercayaan</span>
+                    <h4>Platform Utama & Sumber Berita</h4>
+                  </div>
+                  <div className={s.pillarBigScore}>
+                    <span className={s.scoreBig} style={{ color: "var(--accent)" }}>
+                      <GsapCounter value={metrics.pctMedsosResmiPercaya} decimals={1} suffix="%" />
+                    </span>
+                    <div>
+                      <strong className="small">I-05 Sumber Paling Dipercaya</strong>
+                      <p className="xs faint">Memilih medsos resmi Pemkab HST</p>
+                    </div>
+                  </div>
+                  <div className={s.pillarMetrics}>
+                    <span className="xs faint" style={{ marginBottom: 2 }}>
+                      I-04 Platform Terpopuler Digunakan (B1)
+                    </span>
+                    {Object.entries(metrics.platformCounts)
+                      .slice(0, 3)
+                      .map(([p, cnt]) => {
+                        const pct = metrics.total > 0 ? (cnt / metrics.total) * 100 : 0;
+                        return (
+                          <div key={p} className={s.barItemCompact}>
+                            <div className={s.barHeader}>
+                              <span className="xs capitalize">{p}</span>
+                              <span className="xs font-mono">{pct.toFixed(0)}%</span>
+                            </div>
+                            <div className={s.barTrackCompact}>
+                              <motion.div
+                                className={s.barFillCompact}
+                                initial={{ width: 0 }}
+                                animate={{ width: `${pct}%` }}
+                                transition={{ duration: 0.8, ease: "easeOut" }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </motion.div>
 
-              <div className={`card ${s.kpiCard}`}>
-                <span className="xs faint">I-08 INDEKS KUALITAS KONTEN (IKK)</span>
-                <strong className={s.bigStat}>{metrics.avgIkk.toFixed(1)}</strong>
-                <span className="badge">{metrics.ikkCategory}</span>
-              </div>
+                {/* PILAR 3: KUALITAS KONTEN (IKK) */}
+                <motion.div
+                  className={s.pillarCard}
+                  whileHover={{ y: -3, transition: { duration: 0.2 } }}
+                >
+                  <div className={s.pillarHead}>
+                    <span className="badge">Pilar 3 · Kualitas Informasi</span>
+                    <h4>I-08 Indeks Kualitas Konten (IKK)</h4>
+                  </div>
+                  <div className={s.pillarBigScore}>
+                    <span className={s.scoreBig}>
+                      <GsapCounter value={metrics.avgIkk} decimals={1} />
+                    </span>
+                    <div>
+                      <span className={`badge ${metrics.avgIkk >= 70 ? "" : "warn"}`}>
+                        Kategori {metrics.ikkCategory}
+                      </span>
+                      <p className="xs faint" style={{ marginTop: 2 }}>
+                        Skor komposit C3.1 s/d C3.4 skala 0–100
+                      </p>
+                    </div>
+                  </div>
+                  <div className={s.subScoreRow}>
+                    <div className={s.subScore}>
+                      <span className="xs faint">Kesesuaian</span>
+                      <strong>{metrics.c3Subscores.c3_1.toFixed(1)}</strong>
+                    </div>
+                    <div className={s.subScore}>
+                      <span className="xs faint">Kemudahan</span>
+                      <strong>{metrics.c3Subscores.c3_2.toFixed(1)}</strong>
+                    </div>
+                    <div className={s.subScore}>
+                      <span className="xs faint">Kecepatan</span>
+                      <strong>{metrics.c3Subscores.c3_3.toFixed(1)}</strong>
+                    </div>
+                    <div className={s.subScore}>
+                      <span className="xs faint">Daya Tarik</span>
+                      <strong>{metrics.c3Subscores.c3_4.toFixed(1)}</strong>
+                    </div>
+                  </div>
+                  <div className={s.metricLine} style={{ marginTop: "auto" }}>
+                    <span className="xs muted">I-06 Pengakses Rutin Konten (C1)</span>
+                    <strong style={{ color: "var(--primary)" }}>{metrics.pctRutin.toFixed(1)}%</strong>
+                  </div>
+                </motion.div>
 
-              <div className={`card ${s.kpiCard}`}>
-                <span className="xs faint">I-12 INDEKS KEPERCAYAAN (IKP)</span>
-                <strong className={s.bigStat}>{metrics.avgIkp.toFixed(1)}</strong>
-                <span className="badge">{metrics.ikpCategory}</span>
-              </div>
+                {/* PILAR 4: INTERAKSI & KETANGGAPAN */}
+                <motion.div
+                  className={s.pillarCard}
+                  whileHover={{ y: -3, transition: { duration: 0.2 } }}
+                >
+                  <div className={s.pillarHead}>
+                    <span className="badge accent">Pilar 4 · Dialog & Aduan</span>
+                    <h4>Interaksi & Penyelesaian Aduan</h4>
+                  </div>
+                  <div className={s.pillarBigScore}>
+                    <span className={s.scoreBig} style={{ color: "var(--primary)" }}>
+                      <GsapCounter value={metrics.pctTanggapan} decimals={1} suffix="%" />
+                    </span>
+                    <div>
+                      <strong className="small">I-10 Ketanggapan Aduan</strong>
+                      <p className="xs faint">
+                        {metrics.tuntasAduan} tertangani dari {metrics.pernahAduan} pesan
+                      </p>
+                    </div>
+                  </div>
+                  <div className={s.pillarMetrics}>
+                    <div className={s.metricHighlight}>
+                      <div>
+                        <span className="xs faint">I-09 Aktif Berinteraksi (D1)</span>
+                        <p className="small">Like, komentar, atau bagikan</p>
+                      </div>
+                      <strong style={{ color: "var(--primary)" }}>{metrics.pctAktifInteraksi.toFixed(1)}%</strong>
+                    </div>
+                    <div className={s.metricHighlight}>
+                      <div>
+                        <span className="xs faint">I-11 Kepuasan Tanggapan (D4)</span>
+                        <p className="small">Kecepatan & kejelasan jawaban</p>
+                      </div>
+                      <strong style={{ color: "var(--accent)" }}>
+                        {metrics.avgKepuasanTanggapan.toFixed(1)}/100
+                      </strong>
+                    </div>
+                  </div>
+                </motion.div>
 
-              {/* Matriks 4 Pilar Utama */}
-              <div className={`card ${s.fullCard}`}>
-                <div className={s.paneHead}>
-                  <span className="badge accent">Ringkasan Eksekutif</span>
-                  <h3>Pilar Indeks Efektivitas Media Sosial Pemkab HST</h3>
+                {/* PILAR 5: INDEKS EFEKTIVITAS MEDSOS (IEMS) */}
+                <motion.div
+                  className={s.pillarCard}
+                  whileHover={{ y: -3, transition: { duration: 0.2 } }}
+                  style={{
+                    borderColor: "hsla(168, 76%, 48%, 0.4)",
+                    background: "linear-gradient(180deg, rgba(46, 230, 192, 0.08), rgba(15, 23, 41, 0.6))",
+                  }}
+                >
+                  <div className={s.pillarHead}>
+                    <span className="badge" style={{ background: "var(--primary)", color: "#04121a" }}>
+                      ★ Pilar 5 · Indeks Utama KAK
+                    </span>
+                    <h4>I-13 Indeks Efektivitas Medsos (IEMS)</h4>
+                  </div>
+                  <div className={s.pillarBigScore}>
+                    <span className={s.scoreBig} style={{ color: "var(--primary)" }}>
+                      <GsapCounter value={metrics.avgIems} decimals={1} />
+                    </span>
+                    <div>
+                      <span className="badge" style={{ background: "var(--primary)", color: "#04121a" }}>
+                        Tingkat {metrics.iemsCategory}
+                      </span>
+                      <p className="xs faint" style={{ marginTop: 2 }}>
+                        Komposit (IKK + IKP + SK + SM) / 4
+                      </p>
+                    </div>
+                  </div>
+                  <div className={s.subScoreRow}>
+                    <div className={s.subScore}>
+                      <span className="xs faint">IKP (Percaya)</span>
+                      <strong>{metrics.avgIkp.toFixed(1)}</strong>
+                    </div>
+                    <div className={s.subScore}>
+                      <span className="xs faint">SK (Puas)</span>
+                      <strong>{metrics.avgSk.toFixed(1)}</strong>
+                    </div>
+                    <div className={s.subScore}>
+                      <span className="xs faint">SM (Manfaat)</span>
+                      <strong>{metrics.avgSm.toFixed(1)}</strong>
+                    </div>
+                    <div className={s.subScore}>
+                      <span className="xs faint">I-14 Ajak Teman</span>
+                      <strong>{metrics.pctRekomendasi.toFixed(0)}%</strong>
+                    </div>
+                  </div>
+                </motion.div>
+
+                {/* PILAR 6: HAMBATAN & HARAPAN */}
+                <motion.div
+                  className={s.pillarCard}
+                  whileHover={{ y: -3, transition: { duration: 0.2 } }}
+                >
+                  <div className={s.pillarHead}>
+                    <span className="badge warn">Pilar 6 · Evaluasi & Solusi</span>
+                    <h4>Hambatan Akses & Rencana Perbaikan</h4>
+                  </div>
+                  <div className={s.pillarMetrics}>
+                    <span className="xs faint">I-15 Hambatan Terbesar (F1)</span>
+                    {Object.entries(metrics.hambatanCounts)
+                      .slice(0, 2)
+                      .map(([h, c]) => (
+                        <div key={h} className={s.metricLine}>
+                          <span className="xs capitalize">{h.replace(/_/g, " ")}</span>
+                          <span className="xs font-mono">{c} warga</span>
+                        </div>
+                      ))}
+                    <div style={{ height: 6 }} />
+                    <span className="xs faint">I-16 Harapan Perbaikan Prioritas (F2)</span>
+                    {Object.entries(metrics.harapanCounts)
+                      .slice(0, 2)
+                      .map(([hr, c]) => (
+                        <div key={hr} className={s.metricLine}>
+                          <span className="xs capitalize">{hr.replace(/_/g, " ")}</span>
+                          <span className="xs font-mono">{c} suara</span>
+                        </div>
+                      ))}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+
+            {/* 2. RESUME WILAYAH / KECAMATAN */}
+            {activePage === "resume_wilayah" && (
+              <motion.div
+                key="page-wilayah"
+                className={s.tablePaneCard}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className={s.paneHeadRow}>
+                  <div>
+                    <span className="badge">Pemetaan Geografis</span>
+                    <h3>Sebaran Responden & Capaian Skor IEMS per Kecamatan</h3>
+                  </div>
+                  <span className="small muted">
+                    Total: {metrics.total} responden di {wilayahBreakdown.filter((w) => w.count > 0).length} wilayah
+                  </span>
                 </div>
-                <div className={s.kpiGrid4}>
-                  <div className={s.subKpi}>
-                    <span className="xs muted">Kualitas Konten (IKK)</span>
-                    <h4>{metrics.avgIkk.toFixed(1)}</h4>
-                    <p className="xs faint">Kesesuaian & kejelasan materi</p>
-                  </div>
-                  <div className={s.subKpi}>
-                    <span className="xs muted">Kepercayaan Publik (IKP)</span>
-                    <h4>{metrics.avgIkp.toFixed(1)}</h4>
-                    <p className="xs faint">Kebenaran & keandalan info</p>
-                  </div>
-                  <div className={s.subKpi}>
-                    <span className="xs muted">Skor Kepuasan (SK)</span>
-                    <h4>{metrics.avgSk.toFixed(1)}</h4>
-                    <p className="xs faint">Kepuasan sarana info Pemkab</p>
-                  </div>
-                  <div className={s.subKpi}>
-                    <span className="xs muted">Skor Manfaat (SM)</span>
-                    <h4>{metrics.avgSm.toFixed(1)}</h4>
-                    <p className="xs faint">Kemudahan akses layanan Pemkab</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* 2. RESUME WILAYAH / KECAMATAN */}
-          {activePage === "resume_wilayah" && (
-            <div className={`card ${s.fullCard}`}>
-              <div className={s.paneHead}>
-                <span className="badge">Sebaran Geografis</span>
-                <h3>Partisipasi & Capaian Indeks Efektivitas Medsos per Wilayah</h3>
-              </div>
-              <div className={s.tableWrap}>
-                <table className={s.table}>
-                  <thead>
-                    <tr>
-                      <th>Wilayah / Kecamatan</th>
-                      <th>Kategori</th>
-                      <th>Jumlah Responden</th>
-                      <th>Porsi (%)</th>
-                      <th>Rata-rata Skor IEMS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {wilayahBreakdown.map((w) => (
-                      <tr key={w.id}>
-                        <td>
-                          <strong>{w.nama}</strong>
-                        </td>
-                        <td>
-                          <span className={`badge ${w.dalam_hst ? "" : "warn"}`}>
-                            {w.dalam_hst ? "Kabupaten HST" : "Luar HST"}
-                          </span>
-                        </td>
-                        <td>{w.count} responden</td>
-                        <td>{w.pctOfTotal}%</td>
-                        <td>
-                          <strong style={{ color: "var(--primary)" }}>{w.avgIems}</strong>
-                        </td>
+                <div className={s.tableContainer}>
+                  <table className={s.dataTable}>
+                    <thead>
+                      <tr>
+                        <th>Wilayah / Kecamatan</th>
+                        <th>Status Daerah</th>
+                        <th>Responden</th>
+                        <th>Proporsi (%)</th>
+                        <th style={{ width: "220px" }}>Distribusi Partisipasi</th>
+                        <th>Rata-rata Skor IEMS</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* 3. RINGKASAN EKSEKUTIF */}
-          {activePage === "overview" && (
-            <div className={s.gridFlow}>
-              <div className={`card ${s.halfCard}`}>
-                <h4>Komponen Penilaian Kualitas Konten (C3.1 – C3.4)</h4>
-                <div className={s.barList}>
-                  <div className={s.barItem}>
-                    <div className="row" style={{ justifyContent: "space-between" }}>
-                      <span className="small">Kesesuaian Kebutuhan (C3.1)</span>
-                      <strong>{metrics.c3Subscores.c3_1.toFixed(1)} / 100</strong>
-                    </div>
-                    <div className={s.barBg}><div className={s.barFill} style={{ width: `${metrics.c3Subscores.c3_1}%` }} /></div>
-                  </div>
-                  <div className={s.barItem}>
-                    <div className="row" style={{ justifyContent: "space-between" }}>
-                      <span className="small">Bahasa Mudah Dipahami (C3.2)</span>
-                      <strong>{metrics.c3Subscores.c3_2.toFixed(1)} / 100</strong>
-                    </div>
-                    <div className={s.barBg}><div className={s.barFill} style={{ width: `${metrics.c3Subscores.c3_2}%` }} /></div>
-                  </div>
-                  <div className={s.barItem}>
-                    <div className="row" style={{ justifyContent: "space-between" }}>
-                      <span className="small">Kecepatan & Selalu Baru (C3.3)</span>
-                      <strong>{metrics.c3Subscores.c3_3.toFixed(1)} / 100</strong>
-                    </div>
-                    <div className={s.barBg}><div className={s.barFill} style={{ width: `${metrics.c3Subscores.c3_3}%` }} /></div>
-                  </div>
-                  <div className={s.barItem}>
-                    <div className="row" style={{ justifyContent: "space-between" }}>
-                      <span className="small">Tampilan Menarik (C3.4)</span>
-                      <strong>{metrics.c3Subscores.c3_4.toFixed(1)} / 100</strong>
-                    </div>
-                    <div className={s.barBg}><div className={s.barFill} style={{ width: `${metrics.c3Subscores.c3_4}%` }} /></div>
-                  </div>
-                </div>
-              </div>
-
-              <div className={`card ${s.halfCard}`}>
-                <h4>Indikator Partisipasi & Dampak</h4>
-                <div className={s.kpiGrid}>
-                  <div className={s.statBox}>
-                    <span className="xs muted">Pengikut Akun Resmi (I-03)</span>
-                    <h3>{metrics.pctPengikut.toFixed(1)}%</h3>
-                    <p className="xs faint">Responden mengikuti minimal 1 akun</p>
-                  </div>
-                  <div className={s.statBox}>
-                    <span className="xs muted">Tingkat Ketanggapan Aduan (I-10)</span>
-                    <h3>{metrics.pctTanggapan.toFixed(1)}%</h3>
-                    <p className="xs faint">Aduan masuk yang tertangani</p>
-                  </div>
-                  <div className={s.statBox}>
-                    <span className="xs muted">Kepuasan Tanggapan (I-11)</span>
-                    <h3>{metrics.avgKepuasanTanggapan.toFixed(1)}</h3>
-                    <p className="xs faint">Skor kecepatan & kejelasan</p>
-                  </div>
-                  <div className={s.statBox}>
-                    <span className="xs muted">Kesediaan Rekomendasi (I-14)</span>
-                    <h3>{metrics.pctRekomendasi.toFixed(1)}%</h3>
-                    <p className="xs faint">Ajak keluarga/teman mengikuti</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 4. PLATFORM & SUMBER INFORMASI */}
-          {activePage === "platform" && (
-            <div className={s.gridFlow}>
-              <div className={`card ${s.halfCard}`}>
-                <h4>Sebaran Platform Medsos Digunakan (B1)</h4>
-                <div className={s.barList}>
-                  {Object.entries(metrics.platformCounts).map(([key, count]) => {
-                    const pct = metrics.total > 0 ? (count / metrics.total) * 100 : 0;
-                    return (
-                      <div key={key} className={s.barItem}>
-                        <div className="row" style={{ justifyContent: "space-between" }}>
-                          <span className="small capitalize">{key}</span>
-                          <strong>{count} ({pct.toFixed(1)}%)</strong>
-                        </div>
-                        <div className={s.barBg}><div className={s.barFill} style={{ width: `${pct}%` }} /></div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className={`card ${s.halfCard}`}>
-                <h4>Sumber Info Pemerintah Paling Dipercaya (B4)</h4>
-                <div className={s.barList}>
-                  {Object.entries(metrics.sumberPercayaCounts).map(([key, count]) => {
-                    const pct = metrics.total > 0 ? (count / metrics.total) * 100 : 0;
-                    return (
-                      <div key={key} className={s.barItem}>
-                        <div className="row" style={{ justifyContent: "space-between" }}>
-                          <span className="small capitalize">{key.replace(/_/g, " ")}</span>
-                          <strong>{count} ({pct.toFixed(1)}%)</strong>
-                        </div>
-                        <div className={s.barBg}><div className={s.barFill} style={{ width: `${pct}%` }} /></div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 5. KUALITAS & RELEVANSI KONTEN */}
-          {activePage === "content" && (
-            <div className={s.gridFlow}>
-              <div className={`card ${s.halfCard}`}>
-                <h4>Jenis Informasi Paling Dibutuhkan Warga (C2)</h4>
-                <div className={s.barList}>
-                  {Object.entries(metrics.infoDibutuhkanCounts).map(([key, count]) => {
-                    const pct = metrics.klaster12 > 0 ? (count / metrics.klaster12) * 100 : 0;
-                    return (
-                      <div key={key} className={s.barItem}>
-                        <div className="row" style={{ justifyContent: "space-between" }}>
-                          <span className="small capitalize">{key.replace(/_/g, " ")}</span>
-                          <strong>{count} pemilih ({pct.toFixed(1)}%)</strong>
-                        </div>
-                        <div className={s.barBg}><div className={s.barFill} style={{ width: `${pct}%` }} /></div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className={`card ${s.halfCard}`}>
-                <h4>Frekuensi Melihat Konten Pemkab (C1)</h4>
-                <div className={s.statBox} style={{ marginBottom: "1rem" }}>
-                  <span className="xs muted">Pengakses Rutin (Harian / Mingguan)</span>
-                  <h3>{metrics.pctRutin.toFixed(1)}%</h3>
-                  <p className="xs faint">{metrics.rutinUsers} dari {metrics.klaster12} responden terpapar</p>
-                </div>
-                <div className={s.noticeBox}>
-                  <strong>Indeks Kualitas Konten: {metrics.avgIkk.toFixed(1)} / 100 ({metrics.ikkCategory})</strong>
-                  <p className="xs muted" style={{ marginTop: "4px" }}>
-                    Menggambarkan persepsi masyarakat terhadap relevansi, kemudahan bahasa, aktualitas, dan daya tarik visual informasi Pemkab HST.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 6. INTERAKSI & KETANGGAPAN */}
-          {activePage === "interaction" && (
-            <div className={s.gridFlow}>
-              <div className={`card ${s.halfCard}`}>
-                <h4>Status Penanganan Pertanyaan / Aduan (D3)</h4>
-                <div className={s.statBox} style={{ marginBottom: "1rem" }}>
-                  <span className="xs muted">Tingkat Penuntasan Aduan</span>
-                  <h3>{metrics.pctTanggapan.toFixed(1)}%</h3>
-                  <p className="xs faint">
-                    {metrics.tuntasAduan} tertangani dari {metrics.pernahAduan} responden yang pernah mengirim pesan/aduan
-                  </p>
-                </div>
-                <div className={s.statBox}>
-                  <span className="xs muted">Kepuasan terhadap Kecepatan & Kejelasan (D4)</span>
-                  <h3>{metrics.avgKepuasanTanggapan.toFixed(1)} / 100</h3>
-                </div>
-              </div>
-
-              <div className={`card ${s.halfCard}`}>
-                <h4>Hambatan Terbesar yang Dihadapi Responden (F1)</h4>
-                <div className={s.barList}>
-                  {Object.entries(metrics.hambatanCounts).map(([key, count]) => {
-                    const pct = metrics.total > 0 ? (count / metrics.total) * 100 : 0;
-                    return (
-                      <div key={key} className={s.barItem}>
-                        <div className="row" style={{ justifyContent: "space-between" }}>
-                          <span className="small capitalize">{key.replace(/_/g, " ")}</span>
-                          <strong>{count} ({pct.toFixed(1)}%)</strong>
-                        </div>
-                        <div className={s.barBg}><div className={s.barFill} style={{ width: `${pct}%` }} /></div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 7. 16 INDIKATOR KAK */}
-          {activePage === "indicators" && (
-            <div className={`card ${s.fullCard}`}>
-              <div className={s.paneHead}>
-                <span className="badge accent">Matriks KAK Tabel 10</span>
-                <h3>Daftar 16 Indikator Resmi Survei Media Sosial Pemkab HST 2026</h3>
-              </div>
-              <div className={s.tableWrap}>
-                <table className={s.table}>
-                  <thead>
-                    <tr>
-                      <th>Kode</th>
-                      <th>Nama Indikator</th>
-                      <th>Capaian</th>
-                      <th>Target KAK</th>
-                      <th>Sumber Data</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {indicatorRows
-                      .slice((indPage - 1) * IND_PER_PAGE, indPage * IND_PER_PAGE)
-                      .map((row) => (
-                        <tr key={row.kode}>
+                    </thead>
+                    <tbody>
+                      {wilayahBreakdown.map((w, idx) => (
+                        <motion.tr
+                          key={w.id}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: idx * 0.03 }}
+                        >
                           <td>
-                            <strong className="badge">{row.kode}</strong>
+                            <strong>{w.nama}</strong>
                           </td>
-                          <td>{row.nama}</td>
                           <td>
-                            <strong style={{ color: "var(--primary)" }}>{row.nilai}</strong>
-                          </td>
-                          <td>{row.target}</td>
-                          <td className="small muted">{row.sumber}</td>
-                          <td>
-                            <span className={`badge ${row.status === "Memenuhi" || row.status === "Tinggi" ? "" : "warn"}`}>
-                              {row.status}
+                            <span className={`badge ${w.dalam_hst ? "" : "warn"}`}>
+                              {w.dalam_hst ? "Kabupaten HST" : "Luar HST"}
                             </span>
+                          </td>
+                          <td>{w.count}</td>
+                          <td>{w.pctOfTotal}%</td>
+                          <td>
+                            <div className={s.barTrackCompact}>
+                              <motion.div
+                                className={s.barFillCompact}
+                                initial={{ width: 0 }}
+                                animate={{ width: `${w.pctOfTotal}%` }}
+                                transition={{ duration: 0.6, ease: "easeOut" }}
+                              />
+                            </div>
+                          </td>
+                          <td>
+                            <strong style={{ color: "var(--primary)" }}>{w.avgIems}</strong>
+                          </td>
+                        </motion.tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </motion.div>
+            )}
+
+            {/* 3. RINGKASAN EKSEKUTIF */}
+            {activePage === "overview" && (
+              <motion.div
+                key="page-overview"
+                className={s.screenGridTwoCol}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className={s.pillarCard}>
+                  <div className={s.pillarHead}>
+                    <span className="badge">Sub-Indikator Konten</span>
+                    <h4>Detail Butir Kualitas Informasi (C3.1 – C3.4)</h4>
+                  </div>
+                  <div className={s.barsScrollCompact}>
+                    {[
+                      { l: "Kesesuaian Kebutuhan (C3.1)", v: metrics.c3Subscores.c3_1 },
+                      { l: "Kemudahan Bahasa & Penyajian (C3.2)", v: metrics.c3Subscores.c3_2 },
+                      { l: "Kecepatan Informasi & Selalu Baru (C3.3)", v: metrics.c3Subscores.c3_3 },
+                      { l: "Daya Tarik Tampilan Visual (C3.4)", v: metrics.c3Subscores.c3_4 },
+                    ].map((it) => (
+                      <div key={it.l} className={s.barItemCompact}>
+                        <div className={s.barHeader}>
+                          <span className="small">{it.l}</span>
+                          <strong className="small">{it.v.toFixed(1)} / 100</strong>
+                        </div>
+                        <div className={s.barTrackCompact} style={{ height: 10 }}>
+                          <motion.div
+                            className={s.barFillCompact}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${it.v}%` }}
+                            transition={{ duration: 0.8, ease: "easeOut" }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={s.pillarCard}>
+                  <div className={s.pillarHead}>
+                    <span className="badge accent">Metrik Layanan & Dampak</span>
+                    <h4>Ketanggapan, Interaksi & Rekomendasi</h4>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div className={s.statBox}>
+                      <span className="xs faint">Pengikut Akun (I-03)</span>
+                      <strong className={s.statBoxVal}>{metrics.pctPengikut.toFixed(1)}%</strong>
+                      <span className="xs muted">Follower aktif</span>
+                    </div>
+                    <div className={s.statBox}>
+                      <span className="xs faint">Ketanggapan Aduan (I-10)</span>
+                      <strong className={s.statBoxVal} style={{ color: "var(--primary)" }}>
+                        {metrics.pctTanggapan.toFixed(1)}%
+                      </strong>
+                      <span className="xs muted">Aduan tuntas</span>
+                    </div>
+                    <div className={s.statBox}>
+                      <span className="xs faint">Kepuasan Respon (I-11)</span>
+                      <strong className={s.statBoxVal}>{metrics.avgKepuasanTanggapan.toFixed(1)}</strong>
+                      <span className="xs muted">Skala 0–100</span>
+                    </div>
+                    <div className={s.statBox}>
+                      <span className="xs faint">Rekomendasi (I-14)</span>
+                      <strong className={s.statBoxVal}>{metrics.pctRekomendasi.toFixed(1)}%</strong>
+                      <span className="xs muted">Ajak warga lain</span>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* 4. PLATFORM & SUMBER INFORMASI */}
+            {activePage === "platform" && (
+              <motion.div
+                key="page-platform"
+                className={s.screenGridTwoCol}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className={s.pillarCard}>
+                  <div className={s.pillarHead}>
+                    <span className="badge">Saluran Media Sosial (B1)</span>
+                    <h4>Platform yang Digunakan Responden 1 Bulan Terakhir</h4>
+                  </div>
+                  <div className={s.barsScrollCompact}>
+                    {Object.entries(metrics.platformCounts).map(([p, cnt]) => {
+                      const pct = metrics.total > 0 ? (cnt / metrics.total) * 100 : 0;
+                      return (
+                        <div key={p} className={s.barItemCompact}>
+                          <div className={s.barHeader}>
+                            <span className="small capitalize">{p}</span>
+                            <span className="small font-mono">
+                              {cnt} ({pct.toFixed(1)}%)
+                            </span>
+                          </div>
+                          <div className={s.barTrackCompact} style={{ height: 9 }}>
+                            <motion.div
+                              className={s.barFillCompact}
+                              initial={{ width: 0 }}
+                              animate={{ width: `${pct}%` }}
+                              transition={{ duration: 0.7 }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className={s.pillarCard}>
+                  <div className={s.pillarHead}>
+                    <span className="badge accent">Kepercayaan Sumber (B4)</span>
+                    <h4>Sumber Informasi Pemerintah Paling Dipercaya</h4>
+                  </div>
+                  <div className={s.barsScrollCompact}>
+                    {Object.entries(metrics.sumberPercayaCounts).map(([src, cnt]) => {
+                      const pct = metrics.total > 0 ? (cnt / metrics.total) * 100 : 0;
+                      return (
+                        <div key={src} className={s.barItemCompact}>
+                          <div className={s.barHeader}>
+                            <span className="small capitalize">{src.replace(/_/g, " ")}</span>
+                            <span className="small font-mono">
+                              {cnt} ({pct.toFixed(1)}%)
+                            </span>
+                          </div>
+                          <div className={s.barTrackCompact} style={{ height: 9 }}>
+                            <motion.div
+                              className={s.barFillCompact}
+                              style={{ background: "var(--accent)" }}
+                              initial={{ width: 0 }}
+                              animate={{ width: `${pct}%` }}
+                              transition={{ duration: 0.7 }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* 5. KUALITAS & RELEVANSI KONTEN */}
+            {activePage === "content" && (
+              <motion.div
+                key="page-content"
+                className={s.screenGridTwoCol}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className={s.pillarCard}>
+                  <div className={s.pillarHead}>
+                    <span className="badge">Kebutuhan Warga (C2)</span>
+                    <h4>Jenis Informasi Pemkab yang Paling Dibutuhkan</h4>
+                  </div>
+                  <div className={s.barsScrollCompact}>
+                    {Object.entries(metrics.infoDibutuhkanCounts).map(([inf, cnt]) => {
+                      const pct = metrics.klaster12 > 0 ? (cnt / metrics.klaster12) * 100 : 0;
+                      return (
+                        <div key={inf} className={s.barItemCompact}>
+                          <div className={s.barHeader}>
+                            <span className="small capitalize">{inf.replace(/_/g, " ")}</span>
+                            <span className="small font-mono">{cnt} pemilih</span>
+                          </div>
+                          <div className={s.barTrackCompact}>
+                            <motion.div
+                              className={s.barFillCompact}
+                              initial={{ width: 0 }}
+                              animate={{ width: `${pct}%` }}
+                              transition={{ duration: 0.7 }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className={s.pillarCard}>
+                  <div className={s.pillarHead}>
+                    <span className="badge accent">Intensitas Akses (C1)</span>
+                    <h4>Frekuensi Responden Melihat Konten Dinas</h4>
+                  </div>
+                  <div className={s.statBox} style={{ margin: "10px 0" }}>
+                    <span className="xs faint">I-06 Pengakses Rutin (Harian / Mingguan)</span>
+                    <strong className={s.statBoxVal}>{metrics.pctRutin.toFixed(1)}%</strong>
+                    <span className="xs muted">
+                      {metrics.rutinUsers} dari {metrics.klaster12} responden terpapar
+                    </span>
+                  </div>
+                  <div className={s.metricHighlight}>
+                    <div>
+                      <strong>Skor Komposit IKK</strong>
+                      <p className="xs faint">Kualitas dan relevansi materi</p>
+                    </div>
+                    <strong style={{ fontSize: "1.4rem", color: "var(--primary)" }}>
+                      {metrics.avgIkk.toFixed(1)} / 100
+                    </strong>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* 6. INTERAKSI & KETANGGAPAN */}
+            {activePage === "interaction" && (
+              <motion.div
+                key="page-interaction"
+                className={s.screenGridTwoCol}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className={s.pillarCard}>
+                  <div className={s.pillarHead}>
+                    <span className="badge">Layanan Aduan (D2, D3, D4)</span>
+                    <h4>Status Penanganan & Kepuasan Aduan Warga</h4>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, margin: "10px 0" }}>
+                    <div className={s.statBox}>
+                      <span className="xs faint">Pernah Aduan (D2)</span>
+                      <strong className={s.statBoxVal}>{metrics.pernahAduan}</strong>
+                    </div>
+                    <div className={s.statBox}>
+                      <span className="xs faint">Ditanggapi Tuntas</span>
+                      <strong className={s.statBoxVal} style={{ color: "var(--primary)" }}>
+                        {metrics.tuntasAduan}
+                      </strong>
+                    </div>
+                  </div>
+                  <div className={s.metricHighlight}>
+                    <div>
+                      <strong>Tingkat Tanggapan (I-10)</strong>
+                      <p className="xs faint">Persentase aduan tertangani</p>
+                    </div>
+                    <strong style={{ fontSize: "1.4rem", color: "var(--primary)" }}>
+                      {metrics.pctTanggapan.toFixed(1)}%
+                    </strong>
+                  </div>
+                  <div className={s.metricHighlight}>
+                    <div>
+                      <strong>Kepuasan Tanggapan (I-11)</strong>
+                      <p className="xs faint">Skor kecepatan & kejelasan</p>
+                    </div>
+                    <strong style={{ fontSize: "1.4rem", color: "var(--accent)" }}>
+                      {metrics.avgKepuasanTanggapan.toFixed(1)}/100
+                    </strong>
+                  </div>
+                </div>
+
+                <div className={s.pillarCard}>
+                  <div className={s.pillarHead}>
+                    <span className="badge warn">Kendala Responden (F1)</span>
+                    <h4>Hambatan Terbesar Memperoleh Informasi</h4>
+                  </div>
+                  <div className={s.barsScrollCompact}>
+                    {Object.entries(metrics.hambatanCounts).map(([h, cnt]) => {
+                      const pct = metrics.total > 0 ? (cnt / metrics.total) * 100 : 0;
+                      return (
+                        <div key={h} className={s.barItemCompact}>
+                          <div className={s.barHeader}>
+                            <span className="small capitalize">{h.replace(/_/g, " ")}</span>
+                            <span className="small font-mono">{cnt} warga</span>
+                          </div>
+                          <div className={s.barTrackCompact}>
+                            <motion.div
+                              className={s.barFillCompact}
+                              style={{ background: "var(--warn)" }}
+                              initial={{ width: 0 }}
+                              animate={{ width: `${pct}%` }}
+                              transition={{ duration: 0.6 }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* 7. 16 INDIKATOR KAK */}
+            {activePage === "indicators" && (
+              <motion.div
+                key="page-indicators"
+                className={s.tablePaneCard}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className={s.paneHeadRow}>
+                  <div>
+                    <span className="badge accent">Matriks KAK Tabel 10</span>
+                    <h3>Matriks 16 Indikator Resmi Survei Media Sosial Pemkab HST 2026</h3>
+                  </div>
+                  <div className={s.pagingControls}>
+                    <span className="xs muted">
+                      Halaman {indPage} dari {Math.ceil(indicatorRows.length / IND_PER_PAGE)}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={indPage === 1}
+                      onClick={() => setIndPage((p) => p - 1)}
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={indPage >= Math.ceil(indicatorRows.length / IND_PER_PAGE)}
+                      onClick={() => setIndPage((p) => p + 1)}
+                    >
+                      →
+                    </button>
+                  </div>
+                </div>
+
+                <div className={s.tableContainer}>
+                  <table className={s.dataTable}>
+                    <thead>
+                      <tr>
+                        <th>Kode</th>
+                        <th>Nama Indikator</th>
+                        <th>Capaian</th>
+                        <th>Target KAK</th>
+                        <th>Sumber Data</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {indicatorRows
+                        .slice((indPage - 1) * IND_PER_PAGE, indPage * IND_PER_PAGE)
+                        .map((row) => (
+                          <tr key={row.kode}>
+                            <td>
+                              <span className="badge">{row.kode}</span>
+                            </td>
+                            <td>
+                              <strong>{row.nama}</strong>
+                            </td>
+                            <td>
+                              <strong style={{ color: "var(--primary)" }}>{row.nilai}</strong>
+                            </td>
+                            <td className="small">{row.target}</td>
+                            <td className="small muted">{row.sumber}</td>
+                            <td>
+                              <span
+                                className={`badge ${
+                                  row.status === "Memenuhi" || row.status === "Tinggi"
+                                    ? ""
+                                    : row.status === "Tercatat"
+                                    ? "accent"
+                                    : "warn"
+                                }`}
+                              >
+                                {row.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </motion.div>
+            )}
+
+            {/* 8. DATA MIKRO RESPONDEN */}
+            {activePage === "responses" && (
+              <motion.div
+                key="page-responses"
+                className={s.tablePaneCard}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className={s.paneHeadRow}>
+                  <div>
+                    <span className="badge">Tabel Respons</span>
+                    <h3>Data Mikro Responden Anonim ({filtered.length} baris)</h3>
+                  </div>
+                  <div className={s.pagingControls}>
+                    <span className="xs muted">
+                      Halaman {respPage} dari {totalRespPages}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={respPage === 1}
+                      onClick={() => setRespPage((p) => p - 1)}
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={respPage >= totalRespPages}
+                      onClick={() => setRespPage((p) => p + 1)}
+                    >
+                      →
+                    </button>
+                  </div>
+                </div>
+
+                <div className={s.tableContainer}>
+                  <table className={s.dataTable}>
+                    <thead>
+                      <tr>
+                        <th>Waktu</th>
+                        <th>Wilayah</th>
+                        <th>Umur</th>
+                        <th>Gender</th>
+                        <th>Pekerjaan</th>
+                        <th>Klaster</th>
+                        <th>Skor IEMS</th>
+                        <th>Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pagedResponses.map((r) => (
+                        <tr key={r.id}>
+                          <td className="small muted">{new Date(r.created_at).toLocaleString("id-ID")}</td>
+                          <td>
+                            <strong>{kecMap[r.a1] || r.a1}</strong>
+                          </td>
+                          <td>{r.a2}</td>
+                          <td>{r.a3}</td>
+                          <td className="capitalize">{r.a4}</td>
+                          <td>
+                            <span className={`badge ${r.klaster === 1 ? "" : r.klaster === 2 ? "accent" : "warn"}`}>
+                              Klaster {r.klaster}
+                            </span>
+                          </td>
+                          <td>
+                            <strong style={{ color: "var(--primary)" }}>
+                              {r.skor_iems !== null && r.skor_iems !== undefined ? `${r.skor_iems}` : "—"}
+                            </strong>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              style={{ color: "var(--danger)", padding: "3px 8px" }}
+                              disabled={deletingId === r.id}
+                              onClick={() => handleDeleteResp(r.id)}
+                            >
+                              Hapus
+                            </button>
                           </td>
                         </tr>
                       ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="row" style={{ justifyContent: "space-between", marginTop: "1rem" }}>
-                <span className="small muted">
-                  Halaman {indPage} dari {Math.ceil(indicatorRows.length / IND_PER_PAGE)}
-                </span>
-                <div className="row gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={indPage === 1}
-                    onClick={() => setIndPage((p) => p - 1)}
-                  >
-                    ← Sebelumnya
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={indPage >= Math.ceil(indicatorRows.length / IND_PER_PAGE)}
-                    onClick={() => setIndPage((p) => p + 1)}
-                  >
-                    Selanjutnya →
-                  </button>
+                      {pagedResponses.length === 0 && (
+                        <tr>
+                          <td colSpan={8} style={{ textAlign: "center", padding: "2rem" }}>
+                            Belum ada respons yang sesuai filter.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-            </div>
-          )}
+              </motion.div>
+            )}
 
-          {/* 8. DATA MIKRO RESPONDEN */}
-          {activePage === "responses" && (
-            <div className={`card ${s.fullCard}`}>
-              <div className={s.paneHead}>
-                <span className="badge">Tabel Respons</span>
-                <h3>Data Mikro Responden Anonim ({filtered.length} baris)</h3>
-              </div>
-              <div className={s.tableWrap}>
-                <table className={s.table}>
-                  <thead>
-                    <tr>
-                      <th>Waktu</th>
-                      <th>Wilayah</th>
-                      <th>Umur</th>
-                      <th>Gender</th>
-                      <th>Pekerjaan</th>
-                      <th>Klaster</th>
-                      <th>Skor IEMS</th>
-                      <th>Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pagedResponses.map((r) => (
-                      <tr key={r.id}>
-                        <td className="small muted">{new Date(r.created_at).toLocaleString("id-ID")}</td>
-                        <td>
-                          <strong>{kecMap[r.a1] || r.a1}</strong>
-                        </td>
-                        <td>{r.a2}</td>
-                        <td>{r.a3}</td>
-                        <td className="capitalize">{r.a4}</td>
-                        <td>
-                          <span className={`badge ${r.klaster === 1 ? "" : r.klaster === 2 ? "accent" : "warn"}`}>
-                            Klaster {r.klaster}
-                          </span>
-                        </td>
-                        <td>
-                          <strong>{r.skor_iems !== null && r.skor_iems !== undefined ? `${r.skor_iems}` : "—"}</strong>
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm"
-                            style={{ color: "var(--danger)", padding: "4px 8px" }}
-                            disabled={deletingId === r.id}
-                            onClick={() => handleDeleteResp(r.id)}
-                          >
-                            Hapus
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {pagedResponses.length === 0 && (
-                      <tr>
-                        <td colSpan={8} style={{ textAlign: "center", padding: "2rem" }}>
-                          Belum ada respons yang sesuai filter.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <div className="row" style={{ justifyContent: "space-between", marginTop: "1rem" }}>
-                <span className="small muted">
-                  Halaman {respPage} dari {totalRespPages}
-                </span>
-                <div className="row gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={respPage === 1}
-                    onClick={() => setRespPage((p) => p - 1)}
-                  >
-                    ← Sebelumnya
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={respPage >= totalRespPages}
-                    onClick={() => setRespPage((p) => p + 1)}
-                  >
-                    Selanjutnya →
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 9. DAFTAR AKUN RESMI (LAMPIRAN 5) */}
-          {activePage === "accounts" && (
-            <div className={`card ${s.fullCard}`}>
-              <div className={s.paneHead}>
-                <div className="row" style={{ justifyContent: "space-between", width: "100%", alignItems: "center" }}>
+            {/* 9. DAFTAR AKUN RESMI (LAMPIRAN 5) */}
+            {activePage === "accounts" && (
+              <motion.div
+                key="page-accounts"
+                className={s.tablePaneCard}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className={s.paneHeadRow}>
                   <div>
                     <span className="badge accent">Lampiran 5 KAK</span>
                     <h3>Daftar Akun Media Sosial Resmi Pemkab HST & OPD ({officialAccounts.length} Instansi)</h3>
@@ -1017,63 +1471,65 @@ export default function DashboardClient({ initialData }) {
                       setAccSearch(e.target.value);
                       setAccPage(1);
                     }}
-                    style={{ maxWidth: "260px" }}
+                    style={{ maxWidth: "240px", fontSize: "0.85rem", padding: "6px 12px" }}
                   />
                 </div>
-              </div>
-              <div className={s.tableWrap}>
-                <table className={s.table}>
-                  <thead>
-                    <tr>
-                      <th>No</th>
-                      <th>Perangkat Daerah / Instansi</th>
-                      <th>Platform</th>
-                      <th>Akun Resmi / Tautan</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pagedAccounts.map((a, idx) => (
-                      <tr key={idx}>
-                        <td>{a.no}</td>
-                        <td>
-                          <strong>{a.instansi}</strong>
-                        </td>
-                        <td>
-                          <span className="badge">{a.platform}</span>
-                        </td>
-                        <td className="small" style={{ wordBreak: "break-all", maxWidth: "340px" }}>
-                          {a.akun}
-                        </td>
+
+                <div className={s.tableContainer}>
+                  <table className={s.dataTable}>
+                    <thead>
+                      <tr>
+                        <th>No</th>
+                        <th>Perangkat Daerah / Instansi</th>
+                        <th>Platform</th>
+                        <th>Akun Resmi / Tautan</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="row" style={{ justifyContent: "space-between", marginTop: "1rem" }}>
-                <span className="small muted">
-                  Halaman {accPage} dari {totalAccPages}
-                </span>
-                <div className="row gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={accPage === 1}
-                    onClick={() => setAccPage((p) => p - 1)}
-                  >
-                    ← Sebelumnya
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={accPage >= totalAccPages}
-                    onClick={() => setAccPage((p) => p + 1)}
-                  >
-                    Selanjutnya →
-                  </button>
+                    </thead>
+                    <tbody>
+                      {pagedAccounts.map((a, idx) => (
+                        <tr key={idx}>
+                          <td>{a.no}</td>
+                          <td>
+                            <strong>{a.instansi}</strong>
+                          </td>
+                          <td>
+                            <span className="badge">{a.platform}</span>
+                          </td>
+                          <td className="small" style={{ wordBreak: "break-all", maxWidth: "340px" }}>
+                            {a.akun}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-            </div>
-          )}
+
+                <div className={s.paneHeadRow} style={{ marginTop: "auto" }}>
+                  <span className="xs muted">
+                    Halaman {accPage} dari {totalAccPages}
+                  </span>
+                  <div className={s.pagingControls}>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={accPage === 1}
+                      onClick={() => setAccPage((p) => p - 1)}
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={accPage >= totalAccPages}
+                      onClick={() => setAccPage((p) => p + 1)}
+                    >
+                      →
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </main>
     </div>
