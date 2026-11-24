@@ -485,7 +485,7 @@ export default function DashboardClient({ initialData }) {
         <div className={s.sideHead}>
           <div className={s.sideBrand}>
             <Logo size={28} />
-            <div>
+            <div style={{ minWidth: 0, flex: 1, overflow: "hidden" }}>
               <strong>Survei Medsos HST</strong>
               <small>Pemkab HST · Periode 2026</small>
             </div>
@@ -507,12 +507,11 @@ export default function DashboardClient({ initialData }) {
                 type="button"
                 className={`${s.navBtn} ${isActive ? s.navBtnActive : ""}`}
                 onClick={() => setActivePage(item.id)}
-                whileHover={{ x: 4 }}
                 whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.15 }}
+                title={`${item.label} — ${item.desc}`}
               >
                 <span className={s.navIcon}>{item.icon}</span>
-                <div style={{ flex: 1 }}>
+                <div className={s.navText}>
                   <strong className={s.navTitle}>{item.label}</strong>
                   <small className={s.navDesc}>{item.desc}</small>
                 </div>
@@ -520,9 +519,12 @@ export default function DashboardClient({ initialData }) {
                   <motion.div
                     layoutId="activeNavIndicator"
                     style={{
+                      position: "absolute",
+                      left: 0,
+                      top: "15%",
+                      bottom: "15%",
                       width: 3,
-                      height: "70%",
-                      borderRadius: 99,
+                      borderRadius: "0 4px 4px 0",
                       background: "var(--primary)",
                       boxShadow: "0 0 10px var(--primary)",
                     }}
@@ -535,21 +537,33 @@ export default function DashboardClient({ initialData }) {
         </nav>
 
         <div className={s.sideFoot}>
-          <div className="row gap-2" style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <ThemeToggle />
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "space-between" }}>
+            <ThemeToggle compact={true} />
             <motion.a
               href="/api/export"
               className="btn btn-primary btn-sm"
               download
-              whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
+              style={{ whiteSpace: "nowrap", flex: 1, textAlign: "center", justifyContent: "center" }}
             >
               ⬇ Ekspor CSV
             </motion.a>
           </div>
-          <p className="xs faint" style={{ marginTop: "10px", textAlign: "center" }}>
-            {userEmail}
-          </p>
+          {userEmail && (
+            <p
+              className="xs faint"
+              style={{
+                marginTop: "4px",
+                textAlign: "center",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+              title={userEmail}
+            >
+              {userEmail}
+            </p>
+          )}
         </div>
       </aside>
 
