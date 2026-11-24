@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence } from "motion/react";
+import gsap from "gsap";
 import {
   OPT,
   C3_ITEMS,
@@ -195,9 +197,45 @@ function MatrixRow({ label, children, error }) {
 /* Modal Daftar Akun Resmi (Lampiran 5)                               */
 /* ------------------------------------------------------------------ */
 
+function GsapModalCounter({ value }) {
+  const elRef = useRef(null);
+  const prevVal = useRef(0);
+
+  useEffect(() => {
+    if (!elRef.current) return;
+    const target = Number(value) || 0;
+    const state = { val: prevVal.current };
+    const tween = gsap.to(state, {
+      val: target,
+      duration: 0.5,
+      ease: "power2.out",
+      onUpdate: () => {
+        if (elRef.current) {
+          elRef.current.textContent = Math.round(state.val).toString();
+        }
+      },
+      onComplete: () => {
+        prevVal.current = target;
+      },
+    });
+    return () => tween.kill();
+  }, [value]);
+
+  return <span ref={elRef}>{value}</span>;
+}
+
 function AccountsModal({ accounts = [], onClose }) {
   const [q, setQ] = useState("");
   const [platformTab, setPlatformTab] = useState("all");
+  const [copiedHandle, setCopiedHandle] = useState(null);
+
+  const handleCopy = (handle) => {
+    try {
+      navigator.clipboard.writeText(handle);
+      setCopiedHandle(handle);
+      setTimeout(() => setCopiedHandle(null), 1800);
+    } catch {}
+  };
 
   const platformCounts = useMemo(() => {
     const counts = { all: accounts.length, Instagram: 0, TikTok: 0, Facebook: 0, YouTube: 0 };
@@ -238,80 +276,164 @@ function AccountsModal({ accounts = [], onClose }) {
   };
 
   return (
-    <div className={s.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div className={s.modalContent}>
+    <motion.div
+      className={s.modalOverlay}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <motion.div
+        className={s.modalContent}
+        initial={{ opacity: 0, scale: 0.92, y: 22 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 15 }}
+        transition={{ type: "spring", stiffness: 350, damping: 28 }}
+      >
         <div className={s.modalHead}>
           <div>
+            <div className="row gap-2" style={{ alignItems: "center", marginBottom: "4px" }}>
+              <span className="badge accent" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                <span style={{ color: "var(--primary)" }}>✓</span> Terverifikasi Resmi
+              </span>
+              <span className="xs muted">
+                <GsapModalCounter value={filtered.length} /> Akun Ditampilkan
+              </span>
+            </div>
             <h3 id="modal-title">Daftar Akun Media Sosial Resmi Pemkab HST & OPD</h3>
-            <p className="xs faint">Lampiran 5 KAK — {accounts.length} Akun Resmi menurut Platform (37 Instansi)</p>
+            <p className="xs faint">Lampiran 5 KAK — {accounts.length} Akun Terdaftar Resmi menurut Platform</p>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Tutup">
+          <motion.button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onClose}
+            aria-label="Tutup"
+            whileHover={{ scale: 1.1, rotate: 90 }}
+            whileTap={{ scale: 0.9 }}
+          >
             ✕
-          </button>
+          </motion.button>
         </div>
         <div className={s.modalBody}>
           <div className={s.modalTabs}>
-            {platformTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                className={`${s.modalTabBtn} ${platformTab === tab.id ? s.modalTabBtnActive : ""}`}
-                onClick={() => setPlatformTab(tab.id)}
-              >
-                <span>{tab.icon}</span> {tab.label} ({tab.count || 0})
-              </button>
-            ))}
+            {platformTabs.map((tab) => {
+              const isActive = platformTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`${s.modalTabBtn} ${isActive ? s.modalTabBtnActive : ""}`}
+                  onClick={() => setPlatformTab(tab.id)}
+                  style={{ position: "relative" }}
+                >
+                  <span style={{ position: "relative", zIndex: 2 }}>
+                    {tab.icon} {tab.label} ({tab.count || 0})
+                  </span>
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeModalPlatformPill"
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        borderRadius: 999,
+                        background: "hsla(168, 76%, 48%, 0.18)",
+                        border: "1px solid var(--primary)",
+                        boxShadow: "0 0 12px hsla(168, 76%, 48%, 0.25)",
+                        zIndex: 1,
+                      }}
+                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           <input
             className="input"
             type="search"
-            placeholder="Cari dinas, nama akun, atau platform…"
+            placeholder="Cari dinas, nama akun (@handle), atau kata kunci…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
 
           <div className={s.accountList}>
-            {filtered.map((item, idx) => (
-              <div key={item.id || idx} className={s.accountCard}>
-                <div className={s.accountMeta}>
-                  <strong>{item.instansi}</strong>
-                  <div className="row gap-2" style={{ alignItems: "center", marginTop: "4px" }}>
-                    <span className={`badge ${getBadgeClass(item.platform)}`}>
-                      {item.platform}
-                    </span>
-                    <span className="small muted">
-                      Akun: <strong style={{ color: "var(--text)" }}>{item.username}</strong>
-                    </span>
+            <AnimatePresence mode="popLayout">
+              {filtered.map((item, idx) => (
+                <motion.div
+                  key={item.id || idx}
+                  className={s.accountCard}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.18, delay: Math.min(idx * 0.015, 0.2) }}
+                  whileHover={{ scale: 1.01, y: -2 }}
+                >
+                  <div className={s.accountMeta}>
+                    <strong>{item.instansi}</strong>
+                    <div className="row gap-2" style={{ alignItems: "center", marginTop: "4px" }}>
+                      <span className={`badge ${getBadgeClass(item.platform)}`}>
+                        {item.platform}
+                      </span>
+                      <div className="row gap-1" style={{ alignItems: "center" }}>
+                        <span className="xs muted">Handle:</span>
+                        <button
+                          type="button"
+                          className={s.copyHandleBtn}
+                          onClick={() => handleCopy(item.username)}
+                          title="Klik untuk menyalin username / handle"
+                        >
+                          <strong style={{ color: "var(--text)", fontSize: "0.85rem" }}>{item.username}</strong>
+                          <span className={s.copyIcon}>
+                            {copiedHandle === item.username ? "✓ Tersalin!" : "📋 Salin"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                {item.url && item.url !== "#" && (
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-ghost btn-xs"
-                    style={{ flexShrink: 0, whiteSpace: "nowrap" }}
-                  >
-                    Buka Profil ↗
-                  </a>
-                )}
-              </div>
-            ))}
+                  {item.url && item.url !== "#" && (
+                    <motion.a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-primary btn-xs"
+                      style={{ flexShrink: 0, whiteSpace: "nowrap" }}
+                      whileHover={{ scale: 1.06 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      Buka Profil ↗
+                    </motion.a>
+                  )}
+                </motion.div>
+              ))}
+            </AnimatePresence>
             {filtered.length === 0 && (
-              <p className="muted small" style={{ textAlign: "center", padding: "2rem" }}>
-                Tidak ada akun yang sesuai kriteria pencarian.
+              <p className="muted small" style={{ textAlign: "center", padding: "2.5rem" }}>
+                Tidak ada akun resmi yang sesuai dengan filter platform atau kata kunci pencarian.
               </p>
             )}
           </div>
         </div>
         <div className={s.modalFoot}>
-          <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
-            Tutup
-          </button>
+          <motion.button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={onClose}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+          >
+            Selesai Meninjau
+          </motion.button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -585,14 +707,22 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
             <h2 className={s.stepTitle}>{meta.title}</h2>
             {meta.note && <p className={s.stepNote}>{meta.note}</p>}
           </div>
-          <button
+          <motion.button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className={s.checkAccountsBtn}
             onClick={() => setShowAccounts(true)}
-            style={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}
+            whileHover={{ scale: 1.03, y: -1 }}
+            whileTap={{ scale: 0.97 }}
+            transition={{ duration: 0.15 }}
           >
-            📋 Cek Akun Resmi Pemkab
-          </button>
+            <span className={s.checkAccountsPulse} />
+            <span className={s.checkAccountsIcon}>🏛️</span>
+            <div className={s.checkAccountsText}>
+              <strong className={s.checkAccountsTitle}>Cek Akun Resmi Pemkab</strong>
+              <small className={s.checkAccountsDesc}>90 Akun Terverifikasi per Platform</small>
+            </div>
+            <span className={s.checkAccountsArrow}>→</span>
+          </motion.button>
         </div>
       </div>
 
@@ -1133,12 +1263,14 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
       </div>
 
       {/* Modal Daftar Akun Resmi */}
-      {showAccounts && (
-        <AccountsModal
-          accounts={officialAccounts}
-          onClose={() => setShowAccounts(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showAccounts && (
+          <AccountsModal
+            accounts={officialAccounts}
+            onClose={() => setShowAccounts(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

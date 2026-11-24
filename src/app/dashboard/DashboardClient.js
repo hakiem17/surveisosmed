@@ -1576,19 +1576,40 @@ export default function DashboardClient({ initialData }) {
                     { id: "TikTok", label: "TikTok", icon: "🎵", count: accPlatformCounts.TikTok },
                     { id: "Facebook", label: "Facebook", icon: "👥", count: accPlatformCounts.Facebook },
                     { id: "YouTube", label: "YouTube", icon: "▶️", count: accPlatformCounts.YouTube },
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      className={`${s.platformTabBtn} ${accPlatformFilter === tab.id ? s.platformTabBtnActive : ""}`}
-                      onClick={() => {
-                        setAccPlatformFilter(tab.id);
-                        setAccPage(1);
-                      }}
-                    >
-                      <span>{tab.icon}</span> {tab.label} ({tab.count || 0})
-                    </button>
-                  ))}
+                  ].map((tab) => {
+                    const isActive = accPlatformFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        className={`${s.platformTabBtn} ${isActive ? s.platformTabBtnActive : ""}`}
+                        onClick={() => {
+                          setAccPlatformFilter(tab.id);
+                          setAccPage(1);
+                        }}
+                        style={{ position: "relative" }}
+                      >
+                        <span style={{ position: "relative", zIndex: 2 }}>
+                          {tab.icon} {tab.label} ({tab.count || 0})
+                        </span>
+                        {isActive && (
+                          <motion.div
+                            layoutId="activeDashPlatformTab"
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              borderRadius: 999,
+                              background: "hsla(168, 76%, 48%, 0.18)",
+                              border: "1px solid var(--primary)",
+                              boxShadow: "0 0 12px hsla(168, 76%, 48%, 0.25)",
+                              zIndex: 1,
+                            }}
+                            transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className={s.tableContainer}>

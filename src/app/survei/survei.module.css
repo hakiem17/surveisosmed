@@ -277,3 +277,112 @@
 .badgeTt { background: rgba(0, 242, 254, 0.12); color: #00f2fe; border: 1px solid rgba(0, 242, 254, 0.3); }
 .badgeFb { background: rgba(24, 119, 242, 0.12); color: #1877f2; border: 1px solid rgba(24, 119, 242, 0.3); }
 .badgeYt { background: rgba(255, 0, 0, 0.12); color: #ff3333; border: 1px solid rgba(255, 0, 0, 0.3); }
+
+/* Enhanced Trigger Button & Micro-interactions for Cek Akun */
+.checkAccountsBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.checkAccountsBtn:hover {
+  border-color: var(--primary);
+  background: var(--surface-2);
+  box-shadow: 0 0 16px hsla(168, 76%, 48%, 0.2);
+}
+
+.checkAccountsPulse {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 8px var(--primary);
+  animation: pulseGlow 2s infinite ease-in-out;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.4); }
+}
+
+.checkAccountsIcon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.checkAccountsText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.checkAccountsTitle {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.checkAccountsDesc {
+  font-size: 0.68rem;
+  color: var(--primary);
+  line-height: 1.2;
+}
+
+.checkAccountsArrow {
+  font-size: 0.85rem;
+  color: var(--text-3);
+  margin-left: 2px;
+  transition: transform 0.2s ease;
+}
+
+.checkAccountsBtn:hover .checkAccountsArrow {
+  transform: translateX(3px);
+  color: var(--primary);
+}
+
+.copyHandleBtn {
+  background: none;
+  border: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.copyHandleBtn:hover {
+  background: var(--surface-2);
+}
+
+.copyIcon {
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.copyHandleBtn:hover .copyIcon {
+  border-color: var(--primary);
+  color: var(--primary);
+}
