@@ -241,7 +241,7 @@
   backdrop-filter: blur(8px); display: grid; place-items: center; padding: 16px;
 }
 .modalContent {
-  width: min(720px, 100%); max-height: 85vh; background: var(--surface-solid);
+  width: min(780px, 100%); max-height: 85vh; background: var(--surface-solid);
   border: 1px solid var(--border-strong); border-radius: var(--radius);
   box-shadow: var(--shadow-glow); display: flex; flex-direction: column; overflow: hidden;
 }
@@ -250,11 +250,30 @@
   justify-content: space-between; align-items: flex-start; gap: 12px;
 }
 .modalHead h3 { font-size: 1.15rem; margin-bottom: 2px; }
-.modalBody { padding: 18px 22px; overflow-y: auto; flex: 1; }
+.modalBody { padding: 18px 22px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
 .modalFoot { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
-.accountList { display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; }
-.accountCard {
-  padding: 12px 14px; border-radius: 10px; background: var(--input-bg);
-  border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px;
+.modalTabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.modalTabBtn {
+  padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+  cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
 }
-.accountDetails { word-break: break-all; color: var(--primary); font-family: var(--font-mono, monospace); }
+.modalTabBtn:hover { background: var(--surface-2); color: var(--text); }
+.modalTabBtnActive {
+  background: hsla(168, 76%, 48%, 0.15); border-color: var(--primary);
+  color: var(--primary); box-shadow: 0 0 10px hsla(168, 76%, 48%, 0.2);
+}
+.accountList { display: flex; flex-direction: column; gap: 10px; max-height: 48vh; overflow-y: auto; }
+.accountCard {
+  padding: 12px 16px; border-radius: 10px; background: var(--input-bg);
+  border: 1px solid var(--border); display: flex; justify-content: space-between;
+  align-items: center; gap: 12px; transition: border-color 0.2s ease;
+}
+.accountCard:hover { border-color: var(--border-strong); }
+.accountMeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.accountMeta strong { font-size: 0.92rem; color: var(--text); }
+.accountDetails { word-break: break-all; color: var(--primary); font-family: var(--font-mono, monospace); font-size: 0.82rem; }
+.badgeIg { background: rgba(225, 48, 108, 0.12); color: #e1306c; border: 1px solid rgba(225, 48, 108, 0.3); }
+.badgeTt { background: rgba(0, 242, 254, 0.12); color: #00f2fe; border: 1px solid rgba(0, 242, 254, 0.3); }
+.badgeFb { background: rgba(24, 119, 242, 0.12); color: #1877f2; border: 1px solid rgba(24, 119, 242, 0.3); }
+.badgeYt { background: rgba(255, 0, 0, 0.12); color: #ff3333; border: 1px solid rgba(255, 0, 0, 0.3); }

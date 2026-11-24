@@ -891,3 +891,111 @@
   .halfCard { grid-column: span 1; }
   .kpiGrid4 { grid-template-columns: 1fr 1fr; }
 }
+
+/* Platform Tabs and Badges for Official Accounts */
+.platformTabsRow {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 12px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.platformTabBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.platformTabBtn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.platformTabBtnActive {
+  background: hsla(168, 76%, 48%, 0.15);
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 0 10px hsla(168, 76%, 48%, 0.2);
+}
+
+.badgeIg {
+  background: rgba(225, 48, 108, 0.12) !important;
+  color: #e1306c !important;
+  border: 1px solid rgba(225, 48, 108, 0.3) !important;
+}
+
+.badgeTt {
+  background: rgba(0, 242, 254, 0.12) !important;
+  color: #00f2fe !important;
+  border: 1px solid rgba(0, 242, 254, 0.3) !important;
+}
+
+.badgeFb {
+  background: rgba(24, 119, 242, 0.12) !important;
+  color: #1877f2 !important;
+  border: 1px solid rgba(24, 119, 242, 0.3) !important;
+}
+
+.badgeYt {
+  background: rgba(255, 0, 0, 0.12) !important;
+  color: #ff3333 !important;
+  border: 1px solid rgba(255, 0, 0, 0.3) !important;
+}
+
+/* Modal Add Official Account */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.modalCard {
+  width: min(520px, 100%);
+  background: var(--surface-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-glow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modalHead {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modalBody {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modalFoot {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

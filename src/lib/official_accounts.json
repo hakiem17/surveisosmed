@@ -1,388 +1,722 @@
 [
   {
-    "no": 1,
+    "id": 1,
+    "no_instansi": 1,
     "instansi": "Badan Kepegawaian dan Pengembangan Sumber Daya Manusia Daerah",
     "platform": "Instagram",
-    "akun": "@bkpsdmd_hsthttps://www.instagram.com/bkpsdmd_hst?stkn=MTR6NGR4czBwZ2plcw%3D%3D",
-    "links": [
-      "https://www.instagram.com/bkpsdmd_hst?stkn=MTR6NGR4czBwZ2plcw%3D%3D"
-    ]
+    "username": "@bkpsdmd_hst",
+    "url": "https://www.instagram.com/bkpsdmd_hst?stkn=MTR6NGR4czBwZ2plcw%3D%3D"
   },
   {
-    "no": 2,
+    "id": 2,
+    "no_instansi": 2,
     "instansi": "Badan Kesatuan Bangsa dan Politik",
-    "platform": "InstagramYouTubeTikTok",
-    "akun": "@badankesbangpolkab.hsthttps://www.instagram.com/badankesbangpolkab.hst?stkn=MW42amhpN2s2ZnRzaA%3D%3D&utm_source=qr@bakesbangpol_hst2744https://www.youtube.com/@bakesbangpol_hst2744@bakesbangpolkab.hsthttps://www.tiktok.com/@bakesbangpolkab.hst?_r=1&_t=ZS-9ALrUuZeFBn",
-    "links": [
-      "https://www.instagram.com/badankesbangpolkab.hst?stkn=MW42amhpN2s2ZnRzaA%3D%3D&utm_source=qr",
-      "https://www.youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Instagram",
+    "username": "@badankesbangpolkab.hst",
+    "url": "https://www.instagram.com/badankesbangpolkab.hst?stkn=MW42amhpN2s2ZnRzaA%3D%3D&utm_source=qr"
   },
   {
-    "no": 3,
+    "id": 3,
+    "no_instansi": 2,
+    "instansi": "Badan Kesatuan Bangsa dan Politik",
+    "platform": "YouTube",
+    "username": "@bakesbangpol_hst2744",
+    "url": "https://www.youtube.com/@bakesbangpol_hst2744"
+  },
+  {
+    "id": 4,
+    "no_instansi": 2,
+    "instansi": "Badan Kesatuan Bangsa dan Politik",
+    "platform": "TikTok",
+    "username": "@bakesbangpolkab.hst",
+    "url": "https://www.tiktok.com/@bakesbangpolkab.hst?_r=1&_t=ZS-9ALrUuZeFBn"
+  },
+  {
+    "id": 5,
+    "no_instansi": 3,
     "instansi": "Badan Penanggulangan Bencana Daerah dan Pemadam Kebakaran",
-    "platform": "FacebookInstagramYouTubeTikTok",
-    "akun": "Bpbd Kab Hsthttps://www.facebook.com/bpbd.kab.hst?rdid=apVZO4RnMtXhuON9&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1DzAMAt4rz%2F#@bpbdhst_https://www.instagram.com/bpbdhst_?stkn=MTN3YTM0MGhyb2FoYQ%3D%3D@Damkar01HSThttps://www.youtube.com/@damkar01hst@bpbd.hsthttps://www.tiktok.com/@bpbd.hst?_r=1&_t=ZS-9AM32IkVXT2",
-    "links": [
-      "https://www.facebook.com/bpbd.kab.hst?rdid=apVZO4RnMtXhuON9&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1DzAMAt4rz%2F#",
-      "https://www.instagram.com/bpbdhst_?stkn=MTN3YTM0MGhyb2FoYQ%3D%3D",
-      "https://www.youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Bpbd Kab Hst",
+    "url": "https://www.facebook.com/bpbd.kab.hst?rdid=apVZO4RnMtXhuON9&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1DzAMAt4rz%2F#"
   },
   {
-    "no": 4,
+    "id": 6,
+    "no_instansi": 3,
+    "instansi": "Badan Penanggulangan Bencana Daerah dan Pemadam Kebakaran",
+    "platform": "Instagram",
+    "username": "@bpbdhst_",
+    "url": "https://www.instagram.com/bpbdhst_?stkn=MTN3YTM0MGhyb2FoYQ%3D%3D"
+  },
+  {
+    "id": 7,
+    "no_instansi": 3,
+    "instansi": "Badan Penanggulangan Bencana Daerah dan Pemadam Kebakaran",
+    "platform": "YouTube",
+    "username": "@Damkar01HST",
+    "url": "https://www.youtube.com/@damkar01hst"
+  },
+  {
+    "id": 8,
+    "no_instansi": 3,
+    "instansi": "Badan Penanggulangan Bencana Daerah dan Pemadam Kebakaran",
+    "platform": "TikTok",
+    "username": "@bpbd.hst",
+    "url": "https://www.tiktok.com/@bpbd.hst?_r=1&_t=ZS-9AM32IkVXT2"
+  },
+  {
+    "id": 9,
+    "no_instansi": 4,
     "instansi": "Badan Pengelolaan Keuangan dan Pendapatan Daerah",
-    "platform": "InstagramTikTok",
-    "akun": "@bpkpdhsthttps://www.instagram.com/bpkpdhst/@bpkpdhsthttps://www.tiktok.com/@bpkpdhst?is_from_webapp=1&sender_device=pc",
-    "links": [
-      "https://www.instagram.com/bpkpdhst/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Instagram",
+    "username": "@bpkpdhst",
+    "url": "https://www.instagram.com/bpkpdhst/"
   },
   {
-    "no": 5,
+    "id": 10,
+    "no_instansi": 4,
+    "instansi": "Badan Pengelolaan Keuangan dan Pendapatan Daerah",
+    "platform": "TikTok",
+    "username": "@bpkpdhst",
+    "url": "https://www.tiktok.com/@bpkpdhst?is_from_webapp=1&sender_device=pc"
+  },
+  {
+    "id": 11,
+    "no_instansi": 5,
     "instansi": "Badan Perencanaan Pembangunan, Riset, dan Inovasi Daerah",
-    "platform": "FacebookInstagramYouTubeTikTok",
-    "akun": "Bapperida Hsthttps://www.facebook.com/profile.php?id=61557796550521&rdid=xG6NriGvrHhRQri0&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F18zQXSyKi7%2F#@bapperida.hsthttps://www.instagram.com/bapperida.hst?stkn=aHQ2ZmMwMGk5N211&utm_source=qr@BapperidaHSThttps://www.youtube.com/@bapperidahst@bapperida.hsthttps://www.tiktok.com/@bapperida.hst?_r=1&_t=ZS-9ALrpnq7rTG",
-    "links": [
-      "https://www.facebook.com/profile.php?id=61557796550521&rdid=xG6NriGvrHhRQri0&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F18zQXSyKi7%2F#",
-      "https://www.instagram.com/bapperida.hst?stkn=aHQ2ZmMwMGk5N211&utm_source=qr",
-      "https://www.youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Bapperida Hst",
+    "url": "https://www.facebook.com/profile.php?id=61557796550521&rdid=xG6NriGvrHhRQri0&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F18zQXSyKi7%2F#"
   },
   {
-    "no": 6,
+    "id": 12,
+    "no_instansi": 5,
+    "instansi": "Badan Perencanaan Pembangunan, Riset, dan Inovasi Daerah",
+    "platform": "Instagram",
+    "username": "@bapperida.hst",
+    "url": "https://www.instagram.com/bapperida.hst?stkn=aHQ2ZmMwMGk5N211&utm_source=qr"
+  },
+  {
+    "id": 13,
+    "no_instansi": 5,
+    "instansi": "Badan Perencanaan Pembangunan, Riset, dan Inovasi Daerah",
+    "platform": "YouTube",
+    "username": "@BapperidaHST",
+    "url": "https://www.youtube.com/@bapperidahst"
+  },
+  {
+    "id": 14,
+    "no_instansi": 5,
+    "instansi": "Badan Perencanaan Pembangunan, Riset, dan Inovasi Daerah",
+    "platform": "TikTok",
+    "username": "@bapperida.hst",
+    "url": "https://www.tiktok.com/@bapperida.hst?_r=1&_t=ZS-9ALrpnq7rTG"
+  },
+  {
+    "id": 15,
+    "no_instansi": 6,
     "instansi": "Dinas Kependudukan dan Pencatatan Sipil",
-    "platform": "FacebookInstagramYouTubeTikTok",
-    "akun": "Dukcapil Hsthttps://www.facebook.com/dukcapil.hst?rdid=2jESKY2Cj85yjV9V&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1Hp2ft8qGa%2F#@dukcapil_hsthttps://www.instagram.com/dukcapil_hst?stkn=YjIybHZpem9sZ2ls@disdukcapilhulusungaitenga6285https://www.youtube.com/@disdukcapilhulusungaitenga6285@dukcapilhsthttps://www.tiktok.com/@dukcapilhst?_r=1&_t=ZS-9ALr7F0cg9F",
-    "links": [
-      "https://www.facebook.com/dukcapil.hst?rdid=2jESKY2Cj85yjV9V&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1Hp2ft8qGa%2F#",
-      "https://www.instagram.com/dukcapil_hst?stkn=YjIybHZpem9sZ2ls",
-      "https://www.youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Dukcapil Hst",
+    "url": "https://www.facebook.com/dukcapil.hst?rdid=2jESKY2Cj85yjV9V&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1Hp2ft8qGa%2F#"
   },
   {
-    "no": 7,
+    "id": 16,
+    "no_instansi": 6,
+    "instansi": "Dinas Kependudukan dan Pencatatan Sipil",
+    "platform": "Instagram",
+    "username": "@dukcapil_hst",
+    "url": "https://www.instagram.com/dukcapil_hst?stkn=YjIybHZpem9sZ2ls"
+  },
+  {
+    "id": 17,
+    "no_instansi": 6,
+    "instansi": "Dinas Kependudukan dan Pencatatan Sipil",
+    "platform": "YouTube",
+    "username": "@disdukcapilhulusungaitenga6285",
+    "url": "https://www.youtube.com/@disdukcapilhulusungaitenga6285"
+  },
+  {
+    "id": 18,
+    "no_instansi": 6,
+    "instansi": "Dinas Kependudukan dan Pencatatan Sipil",
+    "platform": "TikTok",
+    "username": "@dukcapilhst",
+    "url": "https://www.tiktok.com/@dukcapilhst?_r=1&_t=ZS-9ALr7F0cg9F"
+  },
+  {
+    "id": 19,
+    "no_instansi": 7,
     "instansi": "Dinas Kesehatan",
-    "platform": "FacebookInstagramYouTubeTikTok",
-    "akun": "Dinkes Hsthttps://www.facebook.com/profile.php?id=61586660248784&rdid=jxSqSDLpz5zJjY0a&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1bFvNM5pMa%2F#@dinkes_hsthttps://www.instagram.com/dinkes_hst?stkn=aDN6YXMyb2g1eHAz@dinkeshsthttps://www.youtube.com/@dinkeshst@dinkes_hsthttps://www.tiktok.com/@dinkes_hst?_r=1&_t=ZS-9ALr9pUFvUb",
-    "links": [
-      "https://www.facebook.com/profile.php?id=61586660248784&rdid=jxSqSDLpz5zJjY0a&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1bFvNM5pMa%2F#",
-      "https://www.instagram.com/dinkes_hst?stkn=aDN6YXMyb2g1eHAz",
-      "https://www.youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Dinkes Hst",
+    "url": "https://www.facebook.com/profile.php?id=61586660248784&rdid=jxSqSDLpz5zJjY0a&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1bFvNM5pMa%2F#"
   },
   {
-    "no": 8,
+    "id": 20,
+    "no_instansi": 7,
+    "instansi": "Dinas Kesehatan",
+    "platform": "Instagram",
+    "username": "@dinkes_hst",
+    "url": "https://www.instagram.com/dinkes_hst?stkn=aDN6YXMyb2g1eHAz"
+  },
+  {
+    "id": 21,
+    "no_instansi": 7,
+    "instansi": "Dinas Kesehatan",
+    "platform": "YouTube",
+    "username": "@dinkeshst",
+    "url": "https://www.youtube.com/@dinkeshst"
+  },
+  {
+    "id": 22,
+    "no_instansi": 7,
+    "instansi": "Dinas Kesehatan",
+    "platform": "TikTok",
+    "username": "@dinkes_hst",
+    "url": "https://www.tiktok.com/@dinkes_hst?_r=1&_t=ZS-9ALr9pUFvUb"
+  },
+  {
+    "id": 23,
+    "no_instansi": 8,
     "instansi": "Dinas Ketahanan Pangan dan Perikanan",
-    "platform": "FacebookInstagram",
-    "akun": "Dkpphst Hulusungaitengahhttps://www.facebook.com/dkpp.hst?mibextid=wwXIfr&rdid=IUYrpSADFOj2SUzw&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19xPFKPqcj%2F%3Fmibextid%3DwwXIfr#@dkpp.hsthttps://www.instagram.com/dkpp.hst?stkn=MXA2aG0yaTJqYmtlYg%3D%3D",
-    "links": [
-      "https://www.facebook.com/dkpp.hst?mibextid=wwXIfr&rdid=IUYrpSADFOj2SUzw&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19xPFKPqcj%2F%3Fmibextid%3DwwXIfr#",
-      "https://www.instagram.com/dkpp.hst?stkn=MXA2aG0yaTJqYmtlYg%3D%3D"
-    ]
+    "platform": "Facebook",
+    "username": "Dkpphst Hulusungaitengah",
+    "url": "https://www.facebook.com/dkpp.hst?mibextid=wwXIfr&rdid=IUYrpSADFOj2SUzw&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19xPFKPqcj%2F%3Fmibextid%3DwwXIfr#"
   },
   {
-    "no": 9,
+    "id": 24,
+    "no_instansi": 8,
+    "instansi": "Dinas Ketahanan Pangan dan Perikanan",
+    "platform": "Instagram",
+    "username": "@dkpp.hst",
+    "url": "https://www.instagram.com/dkpp.hst?stkn=MXA2aG0yaTJqYmtlYg%3D%3D"
+  },
+  {
+    "id": 25,
+    "no_instansi": 9,
     "instansi": "Dinas Komunikasi, Informatika, Statistik, dan Persandian",
-    "platform": "FacebookInstagramYouTubeTikTok",
-    "akun": "Kominfo HSThttps://www.facebook.com/hulusungaitengahkab.go.id?rdid=ngX4ajgyeDK1QX7V&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1Jg836E8T5%2F#@kominfo_hsthttps://www.instagram.com/kominfo_hst?stkn=ZWNlNHI4bXQ3Zjgz@mediacenterhsthttps://www.youtube.com/@mediacenterhst@diskominfo_hsthttps://www.tiktok.com/@diskominfo_hst?_r=1&_t=ZS-9ALqawoioS4",
-    "links": [
-      "https://www.facebook.com/hulusungaitengahkab.go.id?rdid=ngX4ajgyeDK1QX7V&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1Jg836E8T5%2F#",
-      "https://www.instagram.com/kominfo_hst?stkn=ZWNlNHI4bXQ3Zjgz",
-      "https://www.youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Kominfo HST",
+    "url": "https://www.facebook.com/hulusungaitengahkab.go.id?rdid=ngX4ajgyeDK1QX7V&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1Jg836E8T5%2F#"
   },
   {
-    "no": 10,
+    "id": 26,
+    "no_instansi": 9,
+    "instansi": "Dinas Komunikasi, Informatika, Statistik, dan Persandian",
+    "platform": "Instagram",
+    "username": "@kominfo_hst",
+    "url": "https://www.instagram.com/kominfo_hst?stkn=ZWNlNHI4bXQ3Zjgz"
+  },
+  {
+    "id": 27,
+    "no_instansi": 9,
+    "instansi": "Dinas Komunikasi, Informatika, Statistik, dan Persandian",
+    "platform": "YouTube",
+    "username": "@mediacenterhst",
+    "url": "https://www.youtube.com/@mediacenterhst"
+  },
+  {
+    "id": 28,
+    "no_instansi": 9,
+    "instansi": "Dinas Komunikasi, Informatika, Statistik, dan Persandian",
+    "platform": "TikTok",
+    "username": "@diskominfo_hst",
+    "url": "https://www.tiktok.com/@diskominfo_hst?_r=1&_t=ZS-9ALqawoioS4"
+  },
+  {
+    "id": 29,
+    "no_instansi": 10,
     "instansi": "Dinas Lingkungan Hidup",
-    "platform": "InstagramYouTubeTikTok",
-    "akun": "@dlh.hsthttps://www.instagram.com/dlh.hst?stkn=ZDVrdnBqbDMweGxo@DLHkabHSThttps://www.youtube.com/@dlhkabhst@dlh.hsthttps://www.tiktok.com/@dlh.hst?_r=1&_t=ZS-9ALrxVmOhz2",
-    "links": [
-      "https://www.instagram.com/dlh.hst?stkn=ZDVrdnBqbDMweGxo",
-      "https://www.youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Instagram",
+    "username": "@dlh.hst",
+    "url": "https://www.instagram.com/dlh.hst?stkn=ZDVrdnBqbDMweGxo"
   },
   {
-    "no": 11,
+    "id": 30,
+    "no_instansi": 10,
+    "instansi": "Dinas Lingkungan Hidup",
+    "platform": "YouTube",
+    "username": "@DLHkabHST",
+    "url": "https://www.youtube.com/@dlhkabhst"
+  },
+  {
+    "id": 31,
+    "no_instansi": 10,
+    "instansi": "Dinas Lingkungan Hidup",
+    "platform": "TikTok",
+    "username": "@dlh.hst",
+    "url": "https://www.tiktok.com/@dlh.hst?_r=1&_t=ZS-9ALrxVmOhz2"
+  },
+  {
+    "id": 32,
+    "no_instansi": 11,
     "instansi": "Dinas Pekerjaan Umum dan Penataan Ruang",
-    "platform": "FacebookInstagram",
-    "akun": "Dinas Pupr Kab Hsthttps://www.facebook.com/profile.php?id=61584609493584&rdid=zJjyF8GXHRYMzfTe&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19UfyxpBq8%2F# @dpupr.hsthttps://www.instagram.com/dpupr.hst?stkn=MXRkazk3Z2dkaGQxOA%3D%3D",
-    "links": [
-      "https://www.facebook.com/profile.php?id=61584609493584&rdid=zJjyF8GXHRYMzfTe&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19UfyxpBq8%2F#",
-      "https://www.instagram.com/dpupr.hst?stkn=MXRkazk3Z2dkaGQxOA%3D%3D"
-    ]
+    "platform": "Facebook",
+    "username": "Dinas Pupr Kab Hst",
+    "url": "https://www.facebook.com/profile.php?id=61584609493584&rdid=zJjyF8GXHRYMzfTe&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19UfyxpBq8%2F#"
   },
   {
-    "no": 12,
+    "id": 33,
+    "no_instansi": 11,
+    "instansi": "Dinas Pekerjaan Umum dan Penataan Ruang",
+    "platform": "Instagram",
+    "username": "@dpupr.hst",
+    "url": "https://www.instagram.com/dpupr.hst?stkn=MXRkazk3Z2dkaGQxOA%3D%3D"
+  },
+  {
+    "id": 34,
+    "no_instansi": 12,
     "instansi": "Dinas Pemberdayaan Masyarakat dan Desa",
-    "platform": "FacebookInstagramTikTok",
-    "akun": "Dinas Pmd Hsthttps://www.facebook.com/100092430365908/?hpir=1 @dinaspmd_hsthttps://www.instagram.com/dinaspmd_hst?exln=MTFobHhnejdwNTRsbw== @dinaspmdhsthttps://www.tiktok.com/@dinaspmdhst?_r=1&_t=ZS-9B8kQRsqXJA",
-    "links": [
-      "https://www.facebook.com/100092430365908/?hpir=1",
-      "https://www.instagram.com/dinaspmd_hst?exln=MTFobHhnejdwNTRsbw==",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Dinas Pmd Hst",
+    "url": "https://www.facebook.com/100092430365908/?hpir=1"
   },
   {
-    "no": 13,
+    "id": 35,
+    "no_instansi": 12,
+    "instansi": "Dinas Pemberdayaan Masyarakat dan Desa",
+    "platform": "Instagram",
+    "username": "@dinaspmd_hst",
+    "url": "https://www.instagram.com/dinaspmd_hst?exln=MTFobHhnejdwNTRsbw=="
+  },
+  {
+    "id": 36,
+    "no_instansi": 12,
+    "instansi": "Dinas Pemberdayaan Masyarakat dan Desa",
+    "platform": "TikTok",
+    "username": "@dinaspmdhst",
+    "url": "https://www.tiktok.com/@dinaspmdhst?_r=1&_t=ZS-9B8kQRsqXJA"
+  },
+  {
+    "id": 37,
+    "no_instansi": 13,
     "instansi": "Dinas Pemuda, Olahraga, Kebudayaan, Pariwisata, dan Ekonomi Kreatif",
-    "platform": "InstagramTikTok",
-    "akun": "@disporabudparekraf_hsthttps://www.instagram.com/disporabudparekraf_hst?mdxt=MWdwcDJoejI4dmxobw== @disporabudparekraf_hsthttps://www.tiktok.com/@disporabudparekraf_hst?_r=1&_t=ZS-9B8kGjIiOAR",
-    "links": [
-      "https://www.instagram.com/disporabudparekraf_hst?mdxt=MWdwcDJoejI4dmxobw==",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Instagram",
+    "username": "@disporabudparekraf_hst",
+    "url": "https://www.instagram.com/disporabudparekraf_hst?mdxt=MWdwcDJoejI4dmxobw=="
   },
   {
-    "no": 14,
+    "id": 38,
+    "no_instansi": 13,
+    "instansi": "Dinas Pemuda, Olahraga, Kebudayaan, Pariwisata, dan Ekonomi Kreatif",
+    "platform": "TikTok",
+    "username": "@disporabudparekraf_hst",
+    "url": "https://www.tiktok.com/@disporabudparekraf_hst?_r=1&_t=ZS-9B8kGjIiOAR"
+  },
+  {
+    "id": 39,
+    "no_instansi": 14,
     "instansi": "Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu",
-    "platform": "FacebookInstagramTikTok",
-    "akun": "Dinas Pmptsp Hsthttps://www.facebook.com/100000563089987/?hpir=1@dpmptsp.kabhsthttps://www.instagram.com/dpmptsp.kabhst?psln=MWVpM3psZTR2cDd0aw==@dpmptsp.hsthttps://www.tiktok.com/@dpmptsp.hst?_r=1&_t=ZS-9B8kABFFI0d",
-    "links": [
-      "https://www.facebook.com/100000563089987/?hpir=1",
-      "https://www.instagram.com/dpmptsp.kabhst?psln=MWVpM3psZTR2cDd0aw==",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Dinas Pmptsp Hst",
+    "url": "https://www.facebook.com/100000563089987/?hpir=1"
   },
   {
-    "no": 15,
+    "id": 40,
+    "no_instansi": 14,
+    "instansi": "Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu",
+    "platform": "Instagram",
+    "username": "@dpmptsp.kabhst",
+    "url": "https://www.instagram.com/dpmptsp.kabhst?psln=MWVpM3psZTR2cDd0aw=="
+  },
+  {
+    "id": 41,
+    "no_instansi": 14,
+    "instansi": "Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu",
+    "platform": "TikTok",
+    "username": "@dpmptsp.hst",
+    "url": "https://www.tiktok.com/@dpmptsp.hst?_r=1&_t=ZS-9B8kABFFI0d"
+  },
+  {
+    "id": 42,
+    "no_instansi": 15,
     "instansi": "Dinas Pendidikan",
-    "platform": "FacebookInstagramYouTubeTikTok",
-    "akun": "Dinas Pendidikan Hsthttps://www.facebook.com/100070428131230/?hpir=1@dinaspendidikan.kabhsthttps://www.instagram.com/dinaspendidikan.kabhst?psln=bjY3ZjFxaWIwOW1i@koneksidisdikhsthttps://youtube.com/@koneksidisdikhst?si=OXv8pmmeoA3fQ1MG@dinaspendidikan.kabhsthttps://www.tiktok.com/@dinaspendidikan.kabhst?_r=1&_t=ZS-9B8juMZiNTM",
-    "links": [
-      "https://www.facebook.com/100070428131230/?hpir=1",
-      "https://www.instagram.com/dinaspendidikan.kabhst?psln=bjY3ZjFxaWIwOW1i",
-      "https://youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Dinas Pendidikan Hst",
+    "url": "https://www.facebook.com/100070428131230/?hpir=1"
   },
   {
-    "no": 16,
+    "id": 43,
+    "no_instansi": 15,
+    "instansi": "Dinas Pendidikan",
+    "platform": "Instagram",
+    "username": "@dinaspendidikan.kabhst",
+    "url": "https://www.instagram.com/dinaspendidikan.kabhst?psln=bjY3ZjFxaWIwOW1i"
+  },
+  {
+    "id": 44,
+    "no_instansi": 15,
+    "instansi": "Dinas Pendidikan",
+    "platform": "YouTube",
+    "username": "@koneksidisdikhst",
+    "url": "https://youtube.com/@koneksidisdikhst?si=OXv8pmmeoA3fQ1MG"
+  },
+  {
+    "id": 45,
+    "no_instansi": 15,
+    "instansi": "Dinas Pendidikan",
+    "platform": "TikTok",
+    "username": "@dinaspendidikan.kabhst",
+    "url": "https://www.tiktok.com/@dinaspendidikan.kabhst?_r=1&_t=ZS-9B8juMZiNTM"
+  },
+  {
+    "id": 46,
+    "no_instansi": 16,
     "instansi": "Dinas Perdagangan",
     "platform": "Instagram",
-    "akun": "@dinasperdagangan_hsthttps://www.instagram.com/dinasperdagangan_hst?exln=YjN6NDl1cHp6cnVu",
-    "links": [
-      "https://www.instagram.com/dinasperdagangan_hst?exln=YjN6NDl1cHp6cnVu"
-    ]
+    "username": "@dinasperdagangan_hst",
+    "url": "https://www.instagram.com/dinasperdagangan_hst?exln=YjN6NDl1cHp6cnVu"
   },
   {
-    "no": 17,
+    "id": 47,
+    "no_instansi": 17,
     "instansi": "Dinas Perhubungan",
     "platform": "Instagram",
-    "akun": "@Dinasperhubunganhsthttps://www.instagram.com/dinasperhubunganhst?rpxt=MTdneXZ3YXFteWpobQ==",
-    "links": [
-      "https://www.instagram.com/dinasperhubunganhst?rpxt=MTdneXZ3YXFteWpobQ=="
-    ]
+    "username": "@Dinasperhubunganhst",
+    "url": "https://www.instagram.com/dinasperhubunganhst?rpxt=MTdneXZ3YXFteWpobQ=="
   },
   {
-    "no": 18,
+    "id": 48,
+    "no_instansi": 18,
     "instansi": "Dinas Perindustrian, Tenaga Kerja, Koperasi, dan Usaha Mikro Kecil dan Menengah",
-    "platform": "FacebookInstagramTikTok",
-    "akun": "Disperinakerkop.hsthttps://www.facebook.com/61578454501161/?hpir=1 @disperinakerkop.hsthttps://www.instagram.com/disperinakerkop.hst?cplk=MWo3cmljc3lzb2prYg==@disperinakerkop.hsthttps://www.tiktok.com/@disperinakerkop.hst?_r=1&_t=ZS-9B8jcU1piyY",
-    "links": [
-      "https://www.facebook.com/61578454501161/?hpir=1",
-      "https://www.instagram.com/disperinakerkop.hst?cplk=MWo3cmljc3lzb2prYg==",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Disperinakerkop.hst",
+    "url": "https://www.facebook.com/61578454501161/?hpir=1"
   },
   {
-    "no": 19,
+    "id": 49,
+    "no_instansi": 18,
+    "instansi": "Dinas Perindustrian, Tenaga Kerja, Koperasi, dan Usaha Mikro Kecil dan Menengah",
+    "platform": "Instagram",
+    "username": "@disperinakerkop.hst",
+    "url": "https://www.instagram.com/disperinakerkop.hst?cplk=MWo3cmljc3lzb2prYg=="
+  },
+  {
+    "id": 50,
+    "no_instansi": 18,
+    "instansi": "Dinas Perindustrian, Tenaga Kerja, Koperasi, dan Usaha Mikro Kecil dan Menengah",
+    "platform": "TikTok",
+    "username": "@disperinakerkop.hst",
+    "url": "https://www.tiktok.com/@disperinakerkop.hst?_r=1&_t=ZS-9B8jcU1piyY"
+  },
+  {
+    "id": 51,
+    "no_instansi": 19,
     "instansi": "Dinas Perpustakaan dan Kearsipan",
-    "platform": "InstagramYouTubeTikTok",
-    "akun": "@Dispersipkabhsthttps://www.instagram.com/dispersipkabhst?exln=MmVkZWtuMDQwamFw@perpusthst5645https://youtube.com/@perpusthst5645?si=jOi7ur177zTPfsuj@dinas.perpustakaan2https://www.tiktok.com/@dinas.perpustakaan2?_r=1&_t=ZS-9B8jOyuVJLT",
-    "links": [
-      "https://www.instagram.com/dispersipkabhst?exln=MmVkZWtuMDQwamFw",
-      "https://youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Instagram",
+    "username": "@Dispersipkabhst",
+    "url": "https://www.instagram.com/dispersipkabhst?exln=MmVkZWtuMDQwamFw"
   },
   {
-    "no": 20,
+    "id": 52,
+    "no_instansi": 19,
+    "instansi": "Dinas Perpustakaan dan Kearsipan",
+    "platform": "YouTube",
+    "username": "@perpusthst5645",
+    "url": "https://youtube.com/@perpusthst5645?si=jOi7ur177zTPfsuj"
+  },
+  {
+    "id": 53,
+    "no_instansi": 19,
+    "instansi": "Dinas Perpustakaan dan Kearsipan",
+    "platform": "TikTok",
+    "username": "@dinas.perpustakaan2",
+    "url": "https://www.tiktok.com/@dinas.perpustakaan2?_r=1&_t=ZS-9B8jOyuVJLT"
+  },
+  {
+    "id": 54,
+    "no_instansi": 20,
     "instansi": "Dinas Pertanian",
-    "platform": "FacebookInstagramYouTube",
-    "akun": "Dinas Pertanian HSThttps://www.facebook.com/dinaspertanian.hst/?hpir=1 @dinaspertanian.hsthttps://www.instagram.com/dinaspertanian.hst?rpxt=Y2Q5bTJnOGljc3Jy@dinaspertanianhsthttps://youtube.com/@dinaspertanianhst?si=GYT3mvB5swTau-KH",
-    "links": [
-      "https://www.facebook.com/dinaspertanian.hst/?hpir=1",
-      "https://www.instagram.com/dinaspertanian.hst?rpxt=Y2Q5bTJnOGljc3Jy",
-      "https://youtube.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Dinas Pertanian HST",
+    "url": "https://www.facebook.com/dinaspertanian.hst/?hpir=1"
   },
   {
-    "no": 21,
+    "id": 55,
+    "no_instansi": 20,
+    "instansi": "Dinas Pertanian",
+    "platform": "Instagram",
+    "username": "@dinaspertanian.hst",
+    "url": "https://www.instagram.com/dinaspertanian.hst?rpxt=Y2Q5bTJnOGljc3Jy"
+  },
+  {
+    "id": 56,
+    "no_instansi": 20,
+    "instansi": "Dinas Pertanian",
+    "platform": "YouTube",
+    "username": "@dinaspertanianhst",
+    "url": "https://youtube.com/@dinaspertanianhst?si=GYT3mvB5swTau-KH"
+  },
+  {
+    "id": 57,
+    "no_instansi": 21,
     "instansi": "Dinas Perumahan Rakyat, Kawasan Permukiman, dan Pertanahan",
     "platform": "Instagram",
-    "akun": "@disperkimtan.hsthttps://www.instagram.com/disperkimtan.hst?dlrf=MWM0cXk3Z3F2aHA3OA==",
-    "links": [
-      "https://www.instagram.com/disperkimtan.hst?dlrf=MWM0cXk3Z3F2aHA3OA=="
-    ]
+    "username": "@disperkimtan.hst",
+    "url": "https://www.instagram.com/disperkimtan.hst?dlrf=MWM0cXk3Z3F2aHA3OA=="
   },
   {
-    "no": 22,
+    "id": 58,
+    "no_instansi": 22,
     "instansi": "Dinas Sosial, Pengendalian Penduduk, Keluarga Berencana, Pemberdayaan Perempuan, dan Perlindungan Anak",
-    "platform": "FacebookInstagramYouTubeTikTok",
-    "akun": "Dinsos PPKB PPPA Hulu Sungai Tengah-Barabaihttps://www.facebook.com/dinsoskab.hst/?hpir=1 @dinsosp2kbp3a.hstkabhttps://www.instagram.com/dinsosp2kbp3a.hstkab?obrf=NzVpbjBoOXphbzBr@dinsosp2kbp3a.hstkabhttps://youtube.com/@dinsosp2kbp3a.hstkab?si=LRadxzwHLtfzsD7m@dinsosp2kbp3a.hstkabhttps://www.tiktok.com/@dinsosp2kbp3a.hstkab?_r=1&_t=ZS-9B8ilvSUvJQ",
-    "links": [
-      "https://www.facebook.com/dinsoskab.hst/?hpir=1",
-      "https://www.instagram.com/dinsosp2kbp3a.hstkab?obrf=NzVpbjBoOXphbzBr",
-      "https://youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Dinsos PPKB PPPA Hulu Sungai Tengah-Barabai",
+    "url": "https://www.facebook.com/dinsoskab.hst/?hpir=1"
   },
   {
-    "no": 23,
+    "id": 59,
+    "no_instansi": 22,
+    "instansi": "Dinas Sosial, Pengendalian Penduduk, Keluarga Berencana, Pemberdayaan Perempuan, dan Perlindungan Anak",
+    "platform": "Instagram",
+    "username": "@dinsosp2kbp3a.hstkab",
+    "url": "https://www.instagram.com/dinsosp2kbp3a.hstkab?obrf=NzVpbjBoOXphbzBr"
+  },
+  {
+    "id": 60,
+    "no_instansi": 22,
+    "instansi": "Dinas Sosial, Pengendalian Penduduk, Keluarga Berencana, Pemberdayaan Perempuan, dan Perlindungan Anak",
+    "platform": "YouTube",
+    "username": "@dinsosp2kbp3a.hstkab",
+    "url": "https://youtube.com/@dinsosp2kbp3a.hstkab?si=LRadxzwHLtfzsD7m"
+  },
+  {
+    "id": 61,
+    "no_instansi": 22,
+    "instansi": "Dinas Sosial, Pengendalian Penduduk, Keluarga Berencana, Pemberdayaan Perempuan, dan Perlindungan Anak",
+    "platform": "TikTok",
+    "username": "@dinsosp2kbp3a.hstkab",
+    "url": "https://www.tiktok.com/@dinsosp2kbp3a.hstkab?_r=1&_t=ZS-9B8ilvSUvJQ"
+  },
+  {
+    "id": 62,
+    "no_instansi": 23,
     "instansi": "Inspektorat Daerah",
-    "platform": "InstagramTikTok",
-    "akun": "@inspektorat_hsthttps://www.instagram.com/inspektorat_hst?xtok=aXpzZDQ5dW9qbXZ0@inspektorat.hsthttps://www.tiktok.com/@inspektorat.hst?_r=1&_t=ZS-9B8iSYNRN9a",
-    "links": [
-      "https://www.instagram.com/inspektorat_hst?xtok=aXpzZDQ5dW9qbXZ0",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Instagram",
+    "username": "@inspektorat_hst",
+    "url": "https://www.instagram.com/inspektorat_hst?xtok=aXpzZDQ5dW9qbXZ0"
   },
   {
-    "no": 24,
+    "id": 63,
+    "no_instansi": 23,
+    "instansi": "Inspektorat Daerah",
+    "platform": "TikTok",
+    "username": "@inspektorat.hst",
+    "url": "https://www.tiktok.com/@inspektorat.hst?_r=1&_t=ZS-9B8iSYNRN9a"
+  },
+  {
+    "id": 64,
+    "no_instansi": 24,
     "instansi": "Kecamatan Barabai",
     "platform": "Instagram",
-    "akun": "@kecamatan_barabaihttps://www.instagram.com/kecamatan_barabai?exln=MTdkbHN1YnR6cGgwZg==",
-    "links": [
-      "https://www.instagram.com/kecamatan_barabai?exln=MTdkbHN1YnR6cGgwZg=="
-    ]
+    "username": "@kecamatan_barabai",
+    "url": "https://www.instagram.com/kecamatan_barabai?exln=MTdkbHN1YnR6cGgwZg=="
   },
   {
-    "no": 25,
+    "id": 65,
+    "no_instansi": 25,
     "instansi": "Kecamatan Batang Alai Selatan",
     "platform": "Instagram",
-    "akun": "@kec.bashttps://www.instagram.com/kec.bas?vrfl=OXhlajVrNHUxYmpt",
-    "links": [
-      "https://www.instagram.com/kec.bas?vrfl=OXhlajVrNHUxYmpt"
-    ]
+    "username": "@kec.bas",
+    "url": "https://www.instagram.com/kec.bas?vrfl=OXhlajVrNHUxYmpt"
   },
   {
-    "no": 26,
+    "id": 66,
+    "no_instansi": 26,
     "instansi": "Kecamatan Batang Alai Timur",
     "platform": "Instagram",
-    "akun": "@kec.batang_alai_timurhttps://www.instagram.com/kec.batang_alai_timur?exln=OTIyaTFzdzkwdHVr",
-    "links": [
-      "https://www.instagram.com/kec.batang_alai_timur?exln=OTIyaTFzdzkwdHVr"
-    ]
+    "username": "@kec.batang_alai_timur",
+    "url": "https://www.instagram.com/kec.batang_alai_timur?exln=OTIyaTFzdzkwdHVr"
   },
   {
-    "no": 27,
+    "id": 67,
+    "no_instansi": 27,
     "instansi": "Kecamatan Batang Alai Utara",
-    "platform": "FacebookInstagramYouTubeTikTok",
-    "akun": "Kec Batarahttps://www.facebook.com/profile.php?id=61577237420640&hpir=1&http_ref=eyJ0cyI6MTc5Mzg0NDYzOTAwMCwiciI6IiJ9@kec_batangalaiutarahttps://youtube.com/@kecamatanbatara?si=CtOZveiU8V4Lrq0P@kecamatanbatara https://youtube.com/@kecamatanbatara?si=CtOZveiU8V4Lrq0P@Kecbatarahttps://www.tiktok.com/@kecbatara?_r=1&_t=ZS-9B8i8Vk6Bnj",
-    "links": [
-      "https://www.facebook.com/profile.php?id=61577237420640&hpir=1&http_ref=eyJ0cyI6MTc5Mzg0NDYzOTAwMCwiciI6IiJ9",
-      "https://youtube.com/",
-      "https://youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Kec Batara",
+    "url": "https://www.facebook.com/profile.php?id=61577237420640&hpir=1&http_ref=eyJ0cyI6MTc5Mzg0NDYzOTAwMCwiciI6IiJ9"
   },
   {
-    "no": 28,
+    "id": 68,
+    "no_instansi": 27,
+    "instansi": "Kecamatan Batang Alai Utara",
+    "platform": "Instagram",
+    "username": "@kec_batangalaiutara",
+    "url": "https://www.instagram.com/kec_batangalaiutara/"
+  },
+  {
+    "id": 69,
+    "no_instansi": 27,
+    "instansi": "Kecamatan Batang Alai Utara",
+    "platform": "YouTube",
+    "username": "@kecamatanbatara",
+    "url": "https://youtube.com/@kecamatanbatara?si=CtOZveiU8V4Lrq0P"
+  },
+  {
+    "id": 70,
+    "no_instansi": 27,
+    "instansi": "Kecamatan Batang Alai Utara",
+    "platform": "TikTok",
+    "username": "@Kecbatara",
+    "url": "https://www.tiktok.com/@kecbatara?_r=1&_t=ZS-9B8i8Vk6Bnj"
+  },
+  {
+    "id": 71,
+    "no_instansi": 28,
     "instansi": "Kecamatan Batu Benawa",
-    "platform": "FacebookInstagramTikTok",
-    "akun": "Kecamatan BatuBenawahttps://www.facebook.com/61558226567297/?hpir=1@kecamatan.batubenawa https://www.instagram.com/kecamatan.batubenawa?mdxt=NjNhNWZoOTBlYWlw@batu_benawahttps://www.tiktok.com/@batu_benawa?_r=1&_t=ZS-9B8hrT6s6Ta",
-    "links": [
-      "https://www.facebook.com/61558226567297/?hpir=1",
-      "https://www.instagram.com/kecamatan.batubenawa?mdxt=NjNhNWZoOTBlYWlw",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Kecamatan BatuBenawa",
+    "url": "https://www.facebook.com/61558226567297/?hpir=1"
   },
   {
-    "no": 29,
+    "id": 72,
+    "no_instansi": 28,
+    "instansi": "Kecamatan Batu Benawa",
+    "platform": "Instagram",
+    "username": "@kecamatan.batubenawa",
+    "url": "https://www.instagram.com/kecamatan.batubenawa?mdxt=NjNhNWZoOTBlYWlw"
+  },
+  {
+    "id": 73,
+    "no_instansi": 28,
+    "instansi": "Kecamatan Batu Benawa",
+    "platform": "TikTok",
+    "username": "@batu_benawa",
+    "url": "https://www.tiktok.com/@batu_benawa?_r=1&_t=ZS-9B8hrT6s6Ta"
+  },
+  {
+    "id": 74,
+    "no_instansi": 29,
     "instansi": "Kecamatan Hantakan",
     "platform": "Instagram",
-    "akun": "@kecamatan_hantakanhttps://www.instagram.com/kecamatan_hantakan?vrfl=ZnVnbG8wcDFlZWhh",
-    "links": [
-      "https://www.instagram.com/kecamatan_hantakan?vrfl=ZnVnbG8wcDFlZWhh"
-    ]
+    "username": "@kecamatan_hantakan",
+    "url": "https://www.instagram.com/kecamatan_hantakan?vrfl=ZnVnbG8wcDFlZWhh"
   },
   {
-    "no": 30,
+    "id": 75,
+    "no_instansi": 30,
     "instansi": "Kecamatan Haruyan",
     "platform": "Instagram",
-    "akun": "@kecamatanharuyanhsthttps://www.instagram.com/kecamatanharuyanhst?exln=OGs3NW1qZnV6andr",
-    "links": [
-      "https://www.instagram.com/kecamatanharuyanhst?exln=OGs3NW1qZnV6andr"
-    ]
+    "username": "@kecamatanharuyanhst",
+    "url": "https://www.instagram.com/kecamatanharuyanhst?exln=OGs3NW1qZnV6andr"
   },
   {
-    "no": 31,
+    "id": 76,
+    "no_instansi": 31,
     "instansi": "Kecamatan Labuan Amas Selatan",
     "platform": "Instagram",
-    "akun": "@kec_labuanamasselatan_hsthttps://www.instagram.com/kec_labuanamasselatan_hst?mdxt=MWZ1dWpqYmczaGczNw==",
-    "links": [
-      "https://www.instagram.com/kec_labuanamasselatan_hst?mdxt=MWZ1dWpqYmczaGczNw=="
-    ]
+    "username": "@kec_labuanamasselatan_hst",
+    "url": "https://www.instagram.com/kec_labuanamasselatan_hst?mdxt=MWZ1dWpqYmczaGczNw=="
   },
   {
-    "no": 32,
+    "id": 77,
+    "no_instansi": 32,
     "instansi": "Kecamatan Labuan Amas Utara",
-    "platform": "FacebookInstagramTikTok",
-    "akun": "Kecamatan Lauhttps://www.facebook.com/61559930249571/@kecamatan_labuanamasutara_hsthttps://www.instagram.com/kecamatan_labuanamasutara_hst?srtk=dWQzODVlMmg3dDY4@kecamatanlaura_https://www.tiktok.com/@kecamatanlaura_?_r=1&_t=ZS-9B8hOMhNaa6",
-    "links": [
-      "https://www.facebook.com/61559930249571/",
-      "https://www.instagram.com/kecamatan_labuanamasutara_hst?srtk=dWQzODVlMmg3dDY4",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Facebook",
+    "username": "Kecamatan Lau",
+    "url": "https://www.facebook.com/61559930249571/"
   },
   {
-    "no": 33,
+    "id": 78,
+    "no_instansi": 32,
+    "instansi": "Kecamatan Labuan Amas Utara",
+    "platform": "Instagram",
+    "username": "@kecamatan_labuanamasutara_hst",
+    "url": "https://www.instagram.com/kecamatan_labuanamasutara_hst?srtk=dWQzODVlMmg3dDY4"
+  },
+  {
+    "id": 79,
+    "no_instansi": 32,
+    "instansi": "Kecamatan Labuan Amas Utara",
+    "platform": "TikTok",
+    "username": "@kecamatanlaura_",
+    "url": "https://www.tiktok.com/@kecamatanlaura_?_r=1&_t=ZS-9B8hOMhNaa6"
+  },
+  {
+    "id": 80,
+    "no_instansi": 33,
     "instansi": "Kecamatan Limpasu",
     "platform": "Instagram",
-    "akun": "https://www.instagram.com/kec.limpasu?vrfl=MW83ZnJuemtyM2d1aw==",
-    "links": [
-      "https://www.instagram.com/kec.limpasu?vrfl=MW83ZnJuemtyM2d1aw=="
-    ]
+    "username": "@kec.limpasu",
+    "url": "https://www.instagram.com/kec.limpasu?vrfl=MW83ZnJuemtyM2d1aw=="
   },
   {
-    "no": 34,
+    "id": 81,
+    "no_instansi": 34,
     "instansi": "Kecamatan Pandawan",
-    "platform": "InstagramYouTube",
-    "akun": "@pandawanmenawanhttps://www.instagram.com/pandawanmenawan?srtk=MWthanpiamJ2cjNvYw== @pandawan.menawanhttps://youtube.com/@pandawan.menawan?si=FRNSUwhKM4ZGL0Wb",
-    "links": [
-      "https://www.instagram.com/pandawanmenawan?srtk=MWthanpiamJ2cjNvYw==",
-      "https://youtube.com/"
-    ]
+    "platform": "Instagram",
+    "username": "@pandawanmenawan",
+    "url": "https://www.instagram.com/pandawanmenawan?srtk=MWthanpiamJ2cjNvYw=="
   },
   {
-    "no": 35,
-    "instansi": "Rumah Sakit Umum Daerah            H. Damanhuri Barabai",
-    "platform": "FacebookInstagramYouTubeTikTok",
-    "akun": "RSUD H. Damanhuri Barabaihttps://www.facebook.com/rshdbarabaiofficial/?hpir=1@rshdbarabaiofficialhttps://www.instagram.com/rshdbarabaiofficial?xtok=MTVoY2Q3dXVjOHJnNQ==@rshdbarabaiofficialhttps://youtube.com/@rshdbarabaiofficial?si=aHs-5_GnxXlsv14z@rshdbarabaiofficialhttps://www.tiktok.com/@rshdbarabaiofficial?_r=1&_t=ZS-9B8go4SbGDA",
-    "links": [
-      "https://www.facebook.com/rshdbarabaiofficial/?hpir=1",
-      "https://www.instagram.com/rshdbarabaiofficial?xtok=MTVoY2Q3dXVjOHJnNQ==",
-      "https://youtube.com/",
-      "https://www.tiktok.com/"
-    ]
+    "id": 82,
+    "no_instansi": 34,
+    "instansi": "Kecamatan Pandawan",
+    "platform": "YouTube",
+    "username": "@pandawan.menawan",
+    "url": "https://youtube.com/@pandawan.menawan?si=FRNSUwhKM4ZGL0Wb"
   },
   {
-    "no": 36,
+    "id": 83,
+    "no_instansi": 35,
+    "instansi": "Rumah Sakit Umum Daerah H. Damanhuri Barabai",
+    "platform": "Facebook",
+    "username": "RSUD H. Damanhuri Barabai",
+    "url": "https://www.facebook.com/rshdbarabaiofficial/?hpir=1"
+  },
+  {
+    "id": 84,
+    "no_instansi": 35,
+    "instansi": "Rumah Sakit Umum Daerah H. Damanhuri Barabai",
+    "platform": "Instagram",
+    "username": "@rshdbarabaiofficial",
+    "url": "https://www.instagram.com/rshdbarabaiofficial?xtok=MTVoY2Q3dXVjOHJnNQ=="
+  },
+  {
+    "id": 85,
+    "no_instansi": 35,
+    "instansi": "Rumah Sakit Umum Daerah H. Damanhuri Barabai",
+    "platform": "YouTube",
+    "username": "@rshdbarabaiofficial",
+    "url": "https://youtube.com/@rshdbarabaiofficial?si=aHs-5_GnxXlsv14z"
+  },
+  {
+    "id": 86,
+    "no_instansi": 35,
+    "instansi": "Rumah Sakit Umum Daerah H. Damanhuri Barabai",
+    "platform": "TikTok",
+    "username": "@rshdbarabaiofficial",
+    "url": "https://www.tiktok.com/@rshdbarabaiofficial?_r=1&_t=ZS-9B8go4SbGDA"
+  },
+  {
+    "id": 87,
+    "no_instansi": 36,
     "instansi": "Satuan Polisi Pamong Praja",
-    "platform": "InstagramTikTok",
-    "akun": "@satpolpp_hsthttps://www.instagram.com/satpolpp_hst?srtk=bHUzMXUyZnV3aTl1 @satpolpp_hsthttps://www.tiktok.com/@satpolpp_hst?_r=1&_t=ZS-9B8gUkCf2ql",
-    "links": [
-      "https://www.instagram.com/satpolpp_hst?srtk=bHUzMXUyZnV3aTl1",
-      "https://www.tiktok.com/"
-    ]
+    "platform": "Instagram",
+    "username": "@satpolpp_hst",
+    "url": "https://www.instagram.com/satpolpp_hst?srtk=bHUzMXUyZnV3aTl1"
   },
   {
-    "no": 37,
+    "id": 88,
+    "no_instansi": 36,
+    "instansi": "Satuan Polisi Pamong Praja",
+    "platform": "TikTok",
+    "username": "@satpolpp_hst",
+    "url": "https://www.tiktok.com/@satpolpp_hst?_r=1&_t=ZS-9B8gUkCf2ql"
+  },
+  {
+    "id": 89,
+    "no_instansi": 37,
     "instansi": "Sekretariat Dewan Perwakilan Rakyat Daerah",
-    "platform": "FacebookInstagram",
-    "akun": "Sekretariat Dprd Kab Hsthttps://www.facebook.com/sekretariat.hst/?hpir=1@dprd_hsthttps://www.instagram.com/dprd_hst?psln=Y3pnbnBiaTNzZmI4",
-    "links": [
-      "https://www.facebook.com/sekretariat.hst/?hpir=1",
-      "https://www.instagram.com/dprd_hst?psln=Y3pnbnBiaTNzZmI4"
-    ]
+    "platform": "Facebook",
+    "username": "Sekretariat Dprd Kab Hst",
+    "url": "https://www.facebook.com/sekretariat.hst/?hpir=1"
+  },
+  {
+    "id": 90,
+    "no_instansi": 37,
+    "instansi": "Sekretariat Dewan Perwakilan Rakyat Daerah",
+    "platform": "Instagram",
+    "username": "@dprd_hst",
+    "url": "https://www.instagram.com/dprd_hst?psln=Y3pnbnBiaTNzZmI4"
   }
 ]

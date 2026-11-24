@@ -197,16 +197,45 @@ function MatrixRow({ label, children, error }) {
 
 function AccountsModal({ accounts = [], onClose }) {
   const [q, setQ] = useState("");
+  const [platformTab, setPlatformTab] = useState("all");
+
+  const platformCounts = useMemo(() => {
+    const counts = { all: accounts.length, Instagram: 0, TikTok: 0, Facebook: 0, YouTube: 0 };
+    accounts.forEach((a) => {
+      counts[a.platform] = (counts[a.platform] || 0) + 1;
+    });
+    return counts;
+  }, [accounts]);
+
   const filtered = useMemo(() => {
-    if (!q.trim()) return accounts;
-    const term = q.toLowerCase();
-    return accounts.filter(
-      (a) =>
+    return accounts.filter((a) => {
+      const matchPlatform = platformTab === "all" || a.platform === platformTab;
+      if (!matchPlatform) return false;
+      if (!q.trim()) return true;
+      const term = q.toLowerCase();
+      return (
         a.instansi.toLowerCase().includes(term) ||
         a.platform.toLowerCase().includes(term) ||
-        a.akun.toLowerCase().includes(term)
-    );
-  }, [accounts, q]);
+        (a.username && a.username.toLowerCase().includes(term))
+      );
+    });
+  }, [accounts, q, platformTab]);
+
+  const platformTabs = [
+    { id: "all", label: "Semua", icon: "🌐", count: platformCounts.all },
+    { id: "Instagram", label: "Instagram", icon: "📸", count: platformCounts.Instagram },
+    { id: "TikTok", label: "TikTok", icon: "🎵", count: platformCounts.TikTok },
+    { id: "Facebook", label: "Facebook", icon: "👥", count: platformCounts.Facebook },
+    { id: "YouTube", label: "YouTube", icon: "▶️", count: platformCounts.YouTube },
+  ];
+
+  const getBadgeClass = (p) => {
+    if (p === "Instagram") return s.badgeIg;
+    if (p === "TikTok") return s.badgeTt;
+    if (p === "Facebook") return s.badgeFb;
+    if (p === "YouTube") return s.badgeYt;
+    return "badge";
+  };
 
   return (
     <div className={s.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -214,32 +243,66 @@ function AccountsModal({ accounts = [], onClose }) {
         <div className={s.modalHead}>
           <div>
             <h3 id="modal-title">Daftar Akun Media Sosial Resmi Pemkab HST & OPD</h3>
-            <p className="xs faint">Lampiran 5 KAK — 37 Perangkat Daerah & Instansi Resmi</p>
+            <p className="xs faint">Lampiran 5 KAK — {accounts.length} Akun Resmi menurut Platform (37 Instansi)</p>
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Tutup">
             ✕
           </button>
         </div>
         <div className={s.modalBody}>
+          <div className={s.modalTabs}>
+            {platformTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`${s.modalTabBtn} ${platformTab === tab.id ? s.modalTabBtnActive : ""}`}
+                onClick={() => setPlatformTab(tab.id)}
+              >
+                <span>{tab.icon}</span> {tab.label} ({tab.count || 0})
+              </button>
+            ))}
+          </div>
+
           <input
             className="input"
             type="search"
-            placeholder="Cari dinas, badan, atau platform…"
+            placeholder="Cari dinas, nama akun, atau platform…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            style={{ marginBottom: "1rem" }}
           />
+
           <div className={s.accountList}>
             {filtered.map((item, idx) => (
-              <div key={idx} className={s.accountCard}>
-                <strong>{item.instansi}</strong>
-                <p className="small muted">Platform: {item.platform}</p>
-                <div className={s.accountDetails}>
-                  <span className="xs">{item.akun}</span>
+              <div key={item.id || idx} className={s.accountCard}>
+                <div className={s.accountMeta}>
+                  <strong>{item.instansi}</strong>
+                  <div className="row gap-2" style={{ alignItems: "center", marginTop: "4px" }}>
+                    <span className={`badge ${getBadgeClass(item.platform)}`}>
+                      {item.platform}
+                    </span>
+                    <span className="small muted">
+                      Akun: <strong style={{ color: "var(--text)" }}>{item.username}</strong>
+                    </span>
+                  </div>
                 </div>
+                {item.url && item.url !== "#" && (
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-ghost btn-xs"
+                    style={{ flexShrink: 0, whiteSpace: "nowrap" }}
+                  >
+                    Buka Profil ↗
+                  </a>
+                )}
               </div>
             ))}
-            {filtered.length === 0 && <p className="muted small">Tidak ada akun yang sesuai pencarian.</p>}
+            {filtered.length === 0 && (
+              <p className="muted small" style={{ textAlign: "center", padding: "2rem" }}>
+                Tidak ada akun yang sesuai kriteria pencarian.
+              </p>
+            )}
           </div>
         </div>
         <div className={s.modalFoot}>

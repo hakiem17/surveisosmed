@@ -50,7 +50,7 @@ const MENU_ITEMS = [
   { id: "interaction", label: "Interaksi & Ketanggapan", icon: "💬", desc: "Like/share, aduan & kepuasan" },
   { id: "indicators", label: "16 Indikator KAK", icon: "📋", desc: "Matriks resmi Tabel 10 I-01 s/d I-16" },
   { id: "responses", label: "Data Mikro Responden", icon: "👥", desc: "Tabel respons dengan paging & hapus" },
-  { id: "accounts", label: "Daftar Akun Resmi", icon: "🏛️", desc: "37 akun medsos Pemkab & OPD (Lamp. 5)" },
+  { id: "accounts", label: "Daftar Akun Resmi", icon: "🏛️", desc: "90 akun resmi menurut platform (Lamp. 5)" },
 ];
 
 export default function DashboardClient({ initialData }) {
@@ -78,8 +78,31 @@ export default function DashboardClient({ initialData }) {
   const IND_PER_PAGE = 8;
 
   const [accSearch, setAccSearch] = useState("");
+  const [accPlatformFilter, setAccPlatformFilter] = useState("all");
   const [accPage, setAccPage] = useState(1);
-  const ACC_PER_PAGE = 8;
+  const ACC_PER_PAGE = 10;
+  const [accountList, setAccountList] = useState(officialAccounts);
+  const [showAddAccModal, setShowAddAccModal] = useState(false);
+  const [newAccForm, setNewAccForm] = useState({
+    instansi: "",
+    platform: "Instagram",
+    username: "",
+    url: "",
+  });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("surveimedsos-custom-accounts");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          /* eslint-disable react-hooks/set-state-in-effect */
+          setAccountList(parsed);
+          /* eslint-enable react-hooks/set-state-in-effect */
+        }
+      }
+    } catch {}
+  }, []);
 
   const kecMap = useMemo(() => {
     return Object.fromEntries(kecamatanList.map((k) => [k.id, k.nama]));
@@ -460,16 +483,28 @@ export default function DashboardClient({ initialData }) {
 
   const totalRespPages = Math.ceil(filtered.length / RESP_PER_PAGE) || 1;
 
+  const accPlatformCounts = useMemo(() => {
+    const counts = { all: accountList.length, Instagram: 0, TikTok: 0, Facebook: 0, YouTube: 0 };
+    accountList.forEach((a) => {
+      counts[a.platform] = (counts[a.platform] || 0) + 1;
+    });
+    return counts;
+  }, [accountList]);
+
   const filteredAccounts = useMemo(() => {
-    if (!accSearch.trim()) return officialAccounts;
-    const q = accSearch.toLowerCase();
-    return officialAccounts.filter(
-      (a) =>
+    return accountList.filter((a) => {
+      const matchPlatform = accPlatformFilter === "all" || a.platform === accPlatformFilter;
+      if (!matchPlatform) return false;
+      if (!accSearch.trim()) return true;
+      const q = accSearch.toLowerCase();
+      return (
         a.instansi.toLowerCase().includes(q) ||
         a.platform.toLowerCase().includes(q) ||
-        a.akun.toLowerCase().includes(q)
-    );
-  }, [officialAccounts, accSearch]);
+        (a.username && a.username.toLowerCase().includes(q)) ||
+        (a.url && a.url.toLowerCase().includes(q))
+      );
+    });
+  }, [accountList, accSearch, accPlatformFilter]);
 
   const pagedAccounts = useMemo(() => {
     const start = (accPage - 1) * ACC_PER_PAGE;
@@ -477,6 +512,39 @@ export default function DashboardClient({ initialData }) {
   }, [filteredAccounts, accPage]);
 
   const totalAccPages = Math.ceil(filteredAccounts.length / ACC_PER_PAGE) || 1;
+
+  const handleAddAccount = (e) => {
+    e.preventDefault();
+    if (!newAccForm.instansi.trim() || !newAccForm.username.trim()) {
+      alert("Mohon isi nama instansi dan nama akun / username.");
+      return;
+    }
+    const newEntry = {
+      id: Date.now(),
+      no_instansi: accountList.length + 1,
+      instansi: newAccForm.instansi.trim(),
+      platform: newAccForm.platform,
+      username: newAccForm.username.trim(),
+      url: newAccForm.url.trim() || "#",
+    };
+    const updated = [newEntry, ...accountList];
+    setAccountList(updated);
+    try {
+      localStorage.setItem("surveimedsos-custom-accounts", JSON.stringify(updated));
+    } catch {}
+    setShowAddAccModal(false);
+    setNewAccForm({ instansi: "", platform: "Instagram", username: "", url: "" });
+    setAccPlatformFilter(newEntry.platform);
+    setAccPage(1);
+  };
+
+  const getPlatformBadgeClass = (platform) => {
+    if (platform === "Instagram") return s.badgeIg;
+    if (platform === "TikTok") return s.badgeTt;
+    if (platform === "Facebook") return s.badgeFb;
+    if (platform === "YouTube") return s.badgeYt;
+    return "badge";
+  };
 
   return (
     <div className={s.appFrame}>
@@ -1474,19 +1542,53 @@ export default function DashboardClient({ initialData }) {
                 <div className={s.paneHeadRow}>
                   <div>
                     <span className="badge accent">Lampiran 5 KAK</span>
-                    <h3>Daftar Akun Media Sosial Resmi Pemkab HST & OPD ({officialAccounts.length} Instansi)</h3>
+                    <h3>Daftar Akun Media Sosial Resmi ({filteredAccounts.length} Akun)</h3>
+                    <p className="xs faint">Tersusun rapi dan difilter berdasarkan platform media sosial</p>
                   </div>
-                  <input
-                    className="input"
-                    type="search"
-                    placeholder="Cari dinas atau platform…"
-                    value={accSearch}
-                    onChange={(e) => {
-                      setAccSearch(e.target.value);
-                      setAccPage(1);
-                    }}
-                    style={{ maxWidth: "240px", fontSize: "0.85rem", padding: "6px 12px" }}
-                  />
+                  <div className="row gap-2">
+                    <input
+                      className="input"
+                      type="search"
+                      placeholder="Cari dinas, handle, atau platform…"
+                      value={accSearch}
+                      onChange={(e) => {
+                        setAccSearch(e.target.value);
+                        setAccPage(1);
+                      }}
+                      style={{ maxWidth: "220px", fontSize: "0.85rem", padding: "6px 12px" }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => setShowAddAccModal(true)}
+                      style={{ whiteSpace: "nowrap" }}
+                    >
+                      ➕ Input Akun Baru
+                    </button>
+                  </div>
+                </div>
+
+                {/* Filter Tabs Berdasarkan Platform */}
+                <div className={s.platformTabsRow}>
+                  {[
+                    { id: "all", label: "Semua Platform", icon: "🌐", count: accPlatformCounts.all },
+                    { id: "Instagram", label: "Instagram", icon: "📸", count: accPlatformCounts.Instagram },
+                    { id: "TikTok", label: "TikTok", icon: "🎵", count: accPlatformCounts.TikTok },
+                    { id: "Facebook", label: "Facebook", icon: "👥", count: accPlatformCounts.Facebook },
+                    { id: "YouTube", label: "YouTube", icon: "▶️", count: accPlatformCounts.YouTube },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={`${s.platformTabBtn} ${accPlatformFilter === tab.id ? s.platformTabBtnActive : ""}`}
+                      onClick={() => {
+                        setAccPlatformFilter(tab.id);
+                        setAccPage(1);
+                      }}
+                    >
+                      <span>{tab.icon}</span> {tab.label} ({tab.count || 0})
+                    </button>
+                  ))}
                 </div>
 
                 <div className={s.tableContainer}>
@@ -1496,31 +1598,56 @@ export default function DashboardClient({ initialData }) {
                         <th>No</th>
                         <th>Perangkat Daerah / Instansi</th>
                         <th>Platform</th>
-                        <th>Akun Resmi / Tautan</th>
+                        <th>Nama Akun / Handle</th>
+                        <th>Tautan Resmi</th>
                       </tr>
                     </thead>
                     <tbody>
                       {pagedAccounts.map((a, idx) => (
-                        <tr key={idx}>
-                          <td>{a.no}</td>
+                        <tr key={a.id || idx}>
+                          <td>{(accPage - 1) * ACC_PER_PAGE + idx + 1}</td>
                           <td>
                             <strong>{a.instansi}</strong>
                           </td>
                           <td>
-                            <span className="badge">{a.platform}</span>
+                            <span className={`badge ${getPlatformBadgeClass(a.platform)}`}>
+                              {a.platform}
+                            </span>
                           </td>
-                          <td className="small" style={{ wordBreak: "break-all", maxWidth: "340px" }}>
-                            {a.akun}
+                          <td>
+                            <strong style={{ color: "var(--primary)" }}>{a.username}</strong>
+                          </td>
+                          <td>
+                            {a.url && a.url !== "#" ? (
+                              <a
+                                href={a.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-ghost btn-xs"
+                                style={{ whiteSpace: "nowrap" }}
+                              >
+                                Buka Profil ↗
+                              </a>
+                            ) : (
+                              <span className="xs muted">-</span>
+                            )}
                           </td>
                         </tr>
                       ))}
+                      {pagedAccounts.length === 0 && (
+                        <tr>
+                          <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem" }}>
+                            Tidak ada akun resmi yang sesuai dengan filter platform atau pencarian.
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
 
                 <div className={s.paneHeadRow} style={{ marginTop: "auto" }}>
                   <span className="xs muted">
-                    Halaman {accPage} dari {totalAccPages}
+                    Halaman {accPage} dari {totalAccPages} ({filteredAccounts.length} akun total)
                   </span>
                   <div className={s.pagingControls}>
                     <button
@@ -1546,6 +1673,86 @@ export default function DashboardClient({ initialData }) {
           </AnimatePresence>
         </div>
       </main>
+
+      {/* Modal Input Akun Resmi Baru */}
+      {showAddAccModal && (
+        <div className={s.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-add-title">
+          <div className={s.modalCard}>
+            <div className={s.modalHead}>
+              <h3 id="modal-add-title" style={{ fontSize: "1.1rem" }}>Input Akun Media Sosial Resmi Baru</h3>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowAddAccModal(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleAddAccount}>
+              <div className={s.modalBody}>
+                <div>
+                  <label className="label" style={{ marginBottom: "4px" }}>Platform Media Sosial *</label>
+                  <select
+                    className="select"
+                    value={newAccForm.platform}
+                    onChange={(e) => setNewAccForm({ ...newAccForm, platform: e.target.value })}
+                  >
+                    <option value="Instagram">Instagram</option>
+                    <option value="TikTok">TikTok</option>
+                    <option value="Facebook">Facebook</option>
+                    <option value="YouTube">YouTube</option>
+                    <option value="X">X (Twitter)</option>
+                    <option value="WhatsApp">Saluran WhatsApp</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="label" style={{ marginBottom: "4px" }}>Nama Perangkat Daerah / Instansi *</label>
+                  <input
+                    className="input"
+                    placeholder="Contoh: Dinas Kesehatan"
+                    value={newAccForm.instansi}
+                    onChange={(e) => setNewAccForm({ ...newAccForm, instansi: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="label" style={{ marginBottom: "4px" }}>Nama Akun / Handle / Username *</label>
+                  <input
+                    className="input"
+                    placeholder="Contoh: @dinkes_hst atau Dinkes Hst"
+                    value={newAccForm.username}
+                    onChange={(e) => setNewAccForm({ ...newAccForm, username: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="label" style={{ marginBottom: "4px" }}>Tautan / URL Akun Resmi</label>
+                  <input
+                    className="input"
+                    type="url"
+                    placeholder="https://www.instagram.com/dinkes_hst"
+                    value={newAccForm.url}
+                    onChange={(e) => setNewAccForm({ ...newAccForm, url: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className={s.modalFoot}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setShowAddAccModal(false)}
+                >
+                  Batal
+                </button>
+                <button type="submit" className="btn btn-primary btn-sm">
+                  Simpan Akun
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
