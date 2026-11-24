@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 /**
- * Proxy (pengganti middleware di Next.js 16): menyegarkan sesi Supabase dan
- * melindungi /dashboard agar hanya bisa diakses setelah login.
+ * Proxy (pengganti middleware di Next.js 16): menyegarkan sesi Supabase.
+ * Dashboard mendukung mode pratinjau (preview mode) saat belum login.
  */
 export async function proxy(request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -11,9 +11,6 @@ export async function proxy(request) {
   const { pathname } = request.nextUrl;
 
   if (!url || !key) {
-    if (pathname.startsWith("/dashboard")) {
-      return NextResponse.redirect(new URL("/login?e=config", request.url));
-    }
     return NextResponse.next();
   }
 
@@ -35,11 +32,6 @@ export async function proxy(request) {
 
   const isAuthenticated = Boolean(user);
 
-  if (pathname.startsWith("/dashboard") && !isAuthenticated) {
-    const login = new URL("/login", request.url);
-    login.searchParams.set("next", pathname);
-    return NextResponse.redirect(login);
-  }
   if (pathname === "/login" && isAuthenticated) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }

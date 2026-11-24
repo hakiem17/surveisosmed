@@ -539,6 +539,14 @@ export default function DashboardClient({ initialData }) {
           </div>
         </header>
 
+        {isSampleData && (
+          <div style={{ padding: "10px 24px", background: "var(--accent-soft)", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
+            <span className="small" style={{ color: "var(--badge-accent-text)" }}>
+              ✨ <strong>Pratinjau Tampilan Baru (Data Simulasi KAK 2026):</strong> Anda sedang melihat simulasi 16 Indikator Media Sosial Pemkab HST. Data lapangan dari Supabase akan otomatis menggantikan simulasi ini setelah skema database aktif.
+            </span>
+          </div>
+        )}
+
         {/* PANE CONTENT */}
         <div className={s.paneBody}>
           {/* 1. RESUME SEMUA INDIKATOR */}

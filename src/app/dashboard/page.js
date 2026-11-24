@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
 import { isSupabaseConfigured, serverClient, serviceClient } from "@/lib/supabase";
 import { getKecamatanList, DAFTAR_AKUN_RESMI } from "@/lib/master-data";
 import { generateSampleResponses } from "@/lib/demo-data";
@@ -19,6 +18,11 @@ export const instant = false;
 const LOCAL_STORE_PATH = path.join(process.cwd(), ".local_responses.json");
 
 async function getData() {
+  let userEmail = "Tamu (Mode Pratinjau)";
+  let isLiveDb = false;
+  let isSampleData = true;
+  let responses = [];
+
   if (isSupabaseConfigured()) {
     try {
       const supabase = await serverClient();
@@ -26,49 +30,44 @@ async function getData() {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (!user) {
-        redirect("/login");
+      if (user) {
+        userEmail = user.email || "admin@hulusungaitengahkab.go.id";
+        try {
+          const adminClient = serviceClient();
+          const { data: respData } = await adminClient
+            .from("responses")
+            .select("*")
+            .eq("periode", PERIODE)
+            .order("created_at", { ascending: false });
+          // Pastikan kolom data sesuai survei medsos
+          if (respData && respData.length > 0 && respData[0].b1 !== undefined) {
+            responses = respData;
+            isLiveDb = true;
+            isSampleData = false;
+          }
+        } catch (dbErr) {
+          console.warn("Supabase query error:", dbErr.message);
+        }
       }
-    } catch {
-      redirect("/login");
+    } catch (authErr) {
+      console.warn("Supabase auth check:", authErr.message);
     }
   }
 
-  let userEmail = "admin@hulusungaitengahkab.go.id";
-  let responses = [];
-  let isLiveDb = false;
-  let isSampleData = false;
-
-  if (isSupabaseConfigured()) {
-    try {
-      const adminClient = serviceClient();
-      const { data: respData } = await adminClient
-        .from("responses")
-        .select("*")
-        .eq("periode", PERIODE)
-        .order("created_at", { ascending: false });
-      if (respData && respData.length > 0) {
-        responses = respData;
-        isLiveDb = true;
-      }
-    } catch (e) {
-      console.warn("Supabase load error in dashboard:", e);
-    }
-  }
-
-  // Jika DB kosong atau offline, ambil dari local file jika ada
+  // Jika belum dari Supabase, coba baca respon lokal
   if (responses.length === 0) {
     if (fs.existsSync(LOCAL_STORE_PATH)) {
       try {
         const local = JSON.parse(fs.readFileSync(LOCAL_STORE_PATH, "utf8"));
         if (Array.isArray(local) && local.length > 0) {
           responses = local;
+          isSampleData = false;
         }
       } catch {}
     }
   }
 
-  // Jika masih kosong, gunakan sampel data sintetis
+  // Jika masih kosong, aktifkan mode demo sintetis untuk pratinjau dashboard baru
   if (responses.length === 0) {
     responses = generateSampleResponses(120);
     isSampleData = true;
