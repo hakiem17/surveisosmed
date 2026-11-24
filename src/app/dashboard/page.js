@@ -39,8 +39,15 @@ async function getData() {
             .select("*")
             .eq("periode", PERIODE)
             .order("created_at", { ascending: false });
-          // Pastikan kolom data sesuai survei medsos
-          if (respData && respData.length > 0 && respData[0].b1 !== undefined) {
+          // Pastikan data yang diambil adalah skema survei medsos (bukan data survei AI lama)
+          const isMedsosSurveyRow =
+            respData &&
+            respData.length > 0 &&
+            (Array.isArray(respData[0].b1) ||
+              respData[0].skor_iems !== undefined ||
+              respData[0].klaster !== undefined);
+
+          if (isMedsosSurveyRow) {
             responses = respData;
             isLiveDb = true;
             isSampleData = false;

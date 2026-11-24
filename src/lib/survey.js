@@ -172,7 +172,7 @@ export const SCALE_LABELS = {
  * - Klaster 3: Tidak menggunakan medsos (B1 = "tidak_menggunakan") ATAU belum pernah melihat (B2 = "belum_pernah")
  */
 export function getKlaster(ans = {}) {
-  const b1Arr = Array.isArray(ans.b1) ? ans.b1 : [];
+  const b1Arr = Array.isArray(ans.b1) ? ans.b1 : (typeof ans.b1 === "string" ? [ans.b1] : []);
   if (b1Arr.includes("tidak_menggunakan")) return 3;
   if (ans.b2 === "belum_pernah") return 3;
   if (ans.b2 === "mengikuti") return 1;

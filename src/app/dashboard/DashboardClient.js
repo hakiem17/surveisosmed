@@ -101,7 +101,12 @@ export default function DashboardClient({ initialData }) {
       };
     }
 
-    const medsosUsers = filtered.filter((r) => !r.b1?.includes("tidak_menggunakan"));
+    const isMedsosUser = (r) => {
+      if (Array.isArray(r.b1)) return !r.b1.includes("tidak_menggunakan");
+      if (typeof r.b1 === "string") return !r.b1.includes("tidak_menggunakan");
+      return true;
+    };
+    const medsosUsers = filtered.filter(isMedsosUser);
     const userMedsos = medsosUsers.length;
     const pctUserMedsos = (userMedsos / total) * 100;
 
