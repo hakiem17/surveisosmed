@@ -202,3 +202,59 @@
   .twoCol { grid-template-columns: 1fr; }
   .scaleBtn { height: 44px; }
 }
+
+/* Additional styles for modern wizard, progress, and accounts modal */
+.progressWrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.progressBar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.progressFill {
+  display: block; height: 100%; border-radius: inherit; background: var(--grad);
+  transition: width 0.4s var(--ease); box-shadow: 0 0 16px var(--primary);
+}
+.formHead { padding: 4px 0 12px; border-bottom: 1px solid var(--border); }
+.stepTitle { font-size: clamp(1.3rem, 2.5vw, 1.7rem); letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 4px; }
+.stepNote { font-size: 0.88rem; color: var(--text-2); line-height: 1.5; }
+.stepBody { display: flex; flex-direction: column; gap: 26px; }
+.stepSec { display: flex; flex-direction: column; gap: 26px; }
+.noticeCard {
+  padding: 18px 20px; border-radius: var(--radius);
+  background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--primary); display: flex; flex-direction: column; gap: 8px;
+}
+.matrixWrap { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+.navRow {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding-top: 24px; border-top: 1px solid var(--border); margin-top: 10px;
+}
+.doneCard {
+  text-align: center; padding: 50px 30px; display: flex; flex-direction: column;
+  align-items: center; gap: 16px; max-width: 620px; margin: 40px auto;
+}
+.doneIcon {
+  width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 2rem; font-weight: 800; background: var(--grad); color: var(--primary-contrast);
+  box-shadow: 0 0 0 8px var(--primary-soft);
+}
+
+/* Modal Accounts */
+.modalOverlay {
+  position: fixed; inset: 0; z-index: 999; background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px); display: grid; place-items: center; padding: 16px;
+}
+.modalContent {
+  width: min(720px, 100%); max-height: 85vh; background: var(--surface-solid);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  box-shadow: var(--shadow-glow); display: flex; flex-direction: column; overflow: hidden;
+}
+.modalHead {
+  padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex;
+  justify-content: space-between; align-items: flex-start; gap: 12px;
+}
+.modalHead h3 { font-size: 1.15rem; margin-bottom: 2px; }
+.modalBody { padding: 18px 22px; overflow-y: auto; flex: 1; }
+.modalFoot { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
+.accountList { display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; }
+.accountCard {
+  padding: 12px 14px; border-radius: 10px; background: var(--input-bg);
+  border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px;
+}
+.accountDetails { word-break: break-all; color: var(--primary); font-family: var(--font-mono, monospace); }

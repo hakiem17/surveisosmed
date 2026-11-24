@@ -74,7 +74,7 @@ function LoginForm() {
           <span className="badge accent">Portal Internal</span>
           <h2>Dashboard Pemantauan & Analitik</h2>
           <p className="muted small">
-            Survei Pemanfaatan AI 2026 · Diskominfo SP Kabupaten Hulu Sungai Tengah
+            Survei Media Sosial 2026 · Diskominfo SP Kabupaten Hulu Sungai Tengah
           </p>
         </div>
 

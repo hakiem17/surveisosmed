@@ -15,7 +15,9 @@ export function ThemeToggle({ className = "", compact = false }) {
       current = saved || domTheme || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
     } catch {}
 
+    /* eslint-disable react-hooks/set-state-in-effect */
     setTheme(current);
+    /* eslint-enable react-hooks/set-state-in-effect */
     document.documentElement.setAttribute("data-theme", current);
 
     // Sinkronkan antar-komponen ThemeToggle di halaman yang sama
@@ -24,8 +26,8 @@ export function ThemeToggle({ className = "", compact = false }) {
         setTheme(e.detail);
       }
     };
-    window.addEventListener("surveiai-theme-change", onThemeChange);
-    return () => window.removeEventListener("surveiai-theme-change", onThemeChange);
+    window.addEventListener("surveimedsos-theme-change", onThemeChange);
+    return () => window.removeEventListener("surveimedsos-theme-change", onThemeChange);
   }, []);
 
   const toggleTheme = () => {
@@ -34,8 +36,8 @@ export function ThemeToggle({ className = "", compact = false }) {
     setTheme(next);
     document.documentElement.setAttribute("data-theme", next);
     try {
-      localStorage.setItem("surveiai-theme", next);
-      window.dispatchEvent(new CustomEvent("surveiai-theme-change", { detail: next }));
+      localStorage.setItem("surveimedsos-theme", next);
+      window.dispatchEvent(new CustomEvent("surveimedsos-theme-change", { detail: next }));
     } catch {}
   };
 

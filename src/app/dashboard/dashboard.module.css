@@ -836,3 +836,24 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Additional utility classes for executive panels & cards */
+.gridFlow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.kpiCard { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; justify-content: space-between; }
+.bigStat { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.fullCard { grid-column: 1 / -1; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.halfCard { grid-column: span 2; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.kpiGrid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 8px; }
+.subKpi { padding: 16px; border-radius: 12px; background: var(--input-bg); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+.subKpi h4 { font-size: 1.5rem; color: var(--primary); }
+.barList { display: flex; flex-direction: column; gap: 12px; }
+.barItem { display: flex; flex-direction: column; gap: 4px; }
+.barBg { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.barFill { height: 100%; border-radius: inherit; background: var(--grad); transition: width 0.4s var(--ease); }
+.noticeBox { padding: 14px 16px; border-radius: 10px; background: var(--primary-soft); border-left: 4px solid var(--primary); }
+
+@media (max-width: 900px) {
+  .gridFlow { grid-template-columns: 1fr; }
+  .halfCard { grid-column: span 1; }
+  .kpiGrid4 { grid-template-columns: 1fr 1fr; }
+}

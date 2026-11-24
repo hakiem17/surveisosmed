@@ -2,34 +2,61 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  OPT, B2_ITEMS, B3_ITEMS, F2_ITEMS, SCALE_LABELS, F4_MAX, LAINNYA_MAX, PERIODE,
-  isUser, c2aOptions, toggleMulti, validateSection,
+  OPT,
+  C3_ITEMS,
+  SCALE_LABELS,
+  F3_MAX,
+  LAINNYA_MAX,
+  PERIODE,
+  getKlaster,
+  isKlaster12,
+  b3Options,
+  toggleMulti,
+  validateSection,
+  calculateIndices,
 } from "@/lib/survey";
 import s from "./survei.module.css";
 
-const DRAFT_KEY = `surveiai:draft:${PERIODE}`;
-const DONE_KEY = `surveiai:done:${PERIODE}`;
-const DEVICE_KEY = "surveiai:device";
+const DRAFT_KEY = `surveimedsos:draft:${PERIODE}`;
+const DONE_KEY = `surveimedsos:done:${PERIODE}`;
+const DEVICE_KEY = "surveimedsos:device";
 
 const STEP_META = {
-  PS: { title: "Selamat datang", sec: "Persetujuan" },
-  A: { title: "Identitas Responden", sec: "Seksi A", note: "Bagian ini hanya digunakan untuk pengelompokan data dan tidak untuk mengidentifikasi Anda." },
-  B1: { title: "Literasi terhadap AI", sec: "Seksi B" },
-  B3: { title: "Sikap terhadap AI", sec: "Seksi B" },
-  C1: { title: "Pemanfaatan AI untuk Tugas Dinas", sec: "Seksi C", note: "Periode acuan: 12 (dua belas) bulan terakhir." },
-  C: { title: "Pemanfaatan AI untuk Tugas Dinas", sec: "Seksi C", note: "Periode acuan: 12 (dua belas) bulan terakhir." },
-  D: { title: "Praktik Penggunaan & Keamanan Informasi", sec: "Seksi D", note: "Kami tidak menilai benar atau salahnya praktik Anda; data ini dipakai untuk menyusun pedoman yang realistis." },
-  E: { title: "Kesiapan Data, Infrastruktur & Kelembagaan", sec: "Seksi E" },
-  F: { title: "Hambatan, Persepsi Risiko & Harapan", sec: "Seksi F" },
-};
-
-const shuffle = (arr) => {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+  PS: {
+    title: "Pernyataan Persetujuan",
+    sec: "Petunjuk & Persetujuan",
+    note: "Survei Efektivitas Pemanfaatan Media Sosial Pemerintah Kabupaten Hulu Sungai Tengah Tahun 2026.",
+  },
+  A: {
+    title: "Identitas Responden",
+    sec: "Seksi A",
+    note: "Bagian ini hanya digunakan untuk pengelompokan data statistik dan tidak untuk mengidentifikasi Anda.",
+  },
+  B: {
+    title: "Penggunaan Media Sosial & Keterpaparan Akun Resmi",
+    sec: "Seksi B",
+    note: "Mengetahui kebiasaan media sosial Anda dan keterpaparan terhadap akun resmi Pemkab HST.",
+  },
+  C: {
+    title: "Kualitas dan Relevansi Konten",
+    sec: "Seksi C",
+    note: "Penilaian terhadap informasi, bahasa, kecepatan, dan tampilan konten akun resmi Pemkab HST.",
+  },
+  D: {
+    title: "Interaksi dan Ketanggapan",
+    sec: "Seksi D",
+    note: "Interaksi serta penanganan pertanyaan atau aduan yang Anda sampaikan ke akun resmi.",
+  },
+  E: {
+    title: "Kepercayaan, Kepuasan, dan Manfaat",
+    sec: "Seksi E",
+    note: "Tingkat kepercayaan, kepuasan keseluruhan, dan kemanfaatan informasi bagi Anda.",
+  },
+  F: {
+    title: "Hambatan dan Harapan",
+    sec: "Seksi F",
+    note: "Masukan penting Anda untuk perbaikan komunikasi publik Pemkab HST ke depan.",
+  },
 };
 
 const newId = () =>
@@ -60,7 +87,13 @@ function RadioCards({ name, options, value, onChange, cols = 1 }) {
     <div className={s.opts} style={{ "--cols": cols }}>
       {options.map((o) => (
         <label key={o.v} className={`${s.opt} ${value === o.v ? s.optOn : ""}`}>
-          <input type="radio" name={name} value={o.v} checked={value === o.v} onChange={() => onChange(o.v)} />
+          <input
+            type="radio"
+            name={name}
+            value={o.v}
+            checked={value === o.v}
+            onChange={() => onChange(o.v)}
+          />
           <span className={s.radio} aria-hidden="true" />
           <span className={s.optText}>
             {o.l}
@@ -72,7 +105,7 @@ function RadioCards({ name, options, value, onChange, cols = 1 }) {
   );
 }
 
-function CheckCards({ name, group, options, value = [], onChange, max, other, onOther, otherError }) {
+function CheckCards({ name, options, value = [], onChange, max, other, onOther, otherError }) {
   const atMax = max && value.length >= max;
   return (
     <>
@@ -88,8 +121,12 @@ function CheckCards({ name, group, options, value = [], onChange, max, other, on
           return (
             <label key={o.v} className={`${s.opt} ${on ? s.optOn : ""} ${disabled ? s.optOff : ""}`}>
               <input
-                type="checkbox" name={name} value={o.v} checked={on} disabled={disabled}
-                onChange={() => onChange(toggleMulti(group, value, o.v, max))}
+                type="checkbox"
+                name={name}
+                value={o.v}
+                checked={on}
+                disabled={disabled}
+                onChange={() => onChange(toggleMulti(value, o.v, o.exclusive))}
               />
               <span className={s.check} aria-hidden="true" />
               <span className={s.optText}>
@@ -104,8 +141,12 @@ function CheckCards({ name, group, options, value = [], onChange, max, other, on
       {value.includes("lainnya") && (
         <div className={s.other}>
           <input
-            className="input" placeholder="Sebutkan…" maxLength={LAINNYA_MAX}
-            value={other ?? ""} onChange={(e) => onOther(e.target.value)} aria-label="Isian lainnya"
+            className="input"
+            placeholder="Sebutkan…"
+            maxLength={LAINNYA_MAX}
+            value={other ?? ""}
+            onChange={(e) => onOther(e.target.value)}
+            aria-label="Isian lainnya"
           />
           {otherError && <p className="error-text">{otherError}</p>}
         </div>
@@ -120,15 +161,21 @@ function Scale({ name, value, onChange, labels }) {
       <div className={s.scale} role="radiogroup">
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n} className={`${s.scaleBtn} ${value === n ? s.scaleOn : ""}`}>
-            <input type="radio" name={name} value={n} checked={value === n} onChange={() => onChange(n)} />
+            <input
+              type="radio"
+              name={name}
+              value={n}
+              checked={value === n}
+              onChange={() => onChange(n)}
+            />
             {n}
           </label>
         ))}
       </div>
       {labels && (
         <div className={s.scaleLabels}>
-          <span>1 = {labels[0]}</span>
-          <span>5 = {labels[1]}</span>
+          <span>{labels.min}</span>
+          <span>{labels.max}</span>
         </div>
       )}
     </div>
@@ -144,610 +191,891 @@ function MatrixRow({ label, children, error }) {
   );
 }
 
-/* Pencarian Perangkat Daerah ---------------------------------------- */
+/* ------------------------------------------------------------------ */
+/* Modal Daftar Akun Resmi (Lampiran 5)                               */
+/* ------------------------------------------------------------------ */
 
-const norm = (t = "") =>
-  t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-
-// Singkatan dari huruf awal tiap kata, mis. "Dinas Kesehatan" -> "dk"
-const initials = (t) => norm(t).split(" ").map((w) => w[0]).join("");
-
-function Highlight({ text, terms }) {
-  if (!terms.length) return text;
-  const re = new RegExp(`(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "ig");
-  return text.split(re).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
-}
-
-function PdPicker({ options, value, onChange, invalid }) {
+function AccountsModal({ accounts = [], onClose }) {
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState(false);
-  const [hi, setHi] = useState(0);
-  const inputRef = useRef(null);
-  const listRef = useRef(null);
-  const selected = options.find((o) => o.id === value);
+  const filtered = useMemo(() => {
+    if (!q.trim()) return accounts;
+    const term = q.toLowerCase();
+    return accounts.filter(
+      (a) =>
+        a.instansi.toLowerCase().includes(term) ||
+        a.platform.toLowerCase().includes(term) ||
+        a.akun.toLowerCase().includes(term)
+    );
+  }, [accounts, q]);
 
-  const index = useMemo(
-    () => options.map((o) => ({ ...o, _t: norm(`${o.nama} ${o.kelompok || ""}`), _i: initials(o.nama) })),
-    [options]
-  );
-  const terms = norm(q).split(" ").filter(Boolean);
-  const filtered = terms.length
-    ? index.filter((o) => terms.every((t) => o._t.includes(t)) || (terms.length === 1 && o._i.startsWith(terms[0])))
-    : index;
-
-  const groups = filtered.reduce((acc, o) => {
-    const g = o.kelompok || "Perangkat Daerah";
-    (acc[g] ||= []).push(o);
-    return acc;
-  }, {});
-  const flat = Object.values(groups).flat();
-
-  const pick = (o) => {
-    onChange(o.id);
-    setQ("");
-    setOpen(false);
-    inputRef.current?.blur();
-  };
-
-  const openList = () => {
-    setOpen(true);
-    setHi(0);
-    // Di HP, naikkan kolom ke atas agar daftar tidak tertutup keyboard
-    if (window.matchMedia("(max-width: 640px)").matches) {
-      setTimeout(() => inputRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
-    }
-  };
-
-  const onKey = (e) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      if (!open) return openList();
-      setHi((h) => Math.min(h + 1, flat.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHi((h) => Math.max(h - 1, 0));
-    } else if (e.key === "Enter") {
-      if (open && flat[hi]) {
-        e.preventDefault();
-        pick(flat[hi]);
-      }
-    } else if (e.key === "Escape") {
-      setOpen(false);
-      setQ("");
-    }
-  };
-
-  useEffect(() => {
-    listRef.current?.querySelector(`[data-idx="${hi}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [hi]);
-
-  const pos = new Map(flat.map((o, i) => [o.id, i]));
   return (
-    <div className={s.pd}>
-      <div className={`${s.pdField} ${open ? s.pdFieldOpen : ""} ${invalid ? s.pdFieldErr : ""}`}>
-        <span className={s.pdIcon} aria-hidden="true">⌕</span>
-        <input
-          ref={inputRef}
-          id="a1"
-          className={s.pdInput}
-          type="text"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls="a1-list"
-          aria-autocomplete="list"
-          autoComplete="off"
-          enterKeyHint="search"
-          placeholder={selected ? selected.nama : "Ketik untuk mencari, mis. kesehatan, camat, puskesmas…"}
-          value={open ? q : selected?.nama ?? ""}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setHi(0);
-            if (!open) setOpen(true);
-          }}
-          onFocus={openList}
-          onBlur={() => setOpen(false)}
-          onKeyDown={onKey}
-        />
-        {(q || selected) && (
-          <button
-            type="button"
-            className={s.pdClear}
-            aria-label="Hapus pilihan"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              if (q) setQ("");
-              else onChange(undefined);
-              inputRef.current?.focus();
-            }}
-          >
+    <div className={s.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div className={s.modalContent}>
+        <div className={s.modalHead}>
+          <div>
+            <h3 id="modal-title">Daftar Akun Media Sosial Resmi Pemkab HST & OPD</h3>
+            <p className="xs faint">Lampiran 5 KAK — 37 Perangkat Daerah & Instansi Resmi</p>
+          </div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Tutup">
             ✕
           </button>
-        )}
-      </div>
-
-      {open && (
-        <div className={s.pdList} id="a1-list" role="listbox" ref={listRef} onMouseDown={(e) => e.preventDefault()}>
-          <p className={s.pdCount}>
-            {terms.length ? `${flat.length} hasil` : `${flat.length} Perangkat Daerah / unit kerja`}
-          </p>
-          {flat.length === 0 && (
-            <p className={s.pdEmpty}>
-              Tidak ditemukan untuk “{q}”. Coba kata kunci lain, mis. sebagian nama dinas atau kecamatan.
-            </p>
-          )}
-          {Object.entries(groups).map(([g, items]) => (
-            <div key={g} role="group" aria-label={g}>
-              <p className={s.pdGroup}>{g}</p>
-              {items.map((o) => {
-                const i = pos.get(o.id);
-                return (
-                  <div
-                    key={o.id}
-                    role="option"
-                    aria-selected={o.id === value}
-                    data-idx={i}
-                    className={`${s.pdOpt} ${i === hi ? s.pdOptHi : ""} ${o.id === value ? s.pdOptOn : ""}`}
-                    onMouseEnter={() => setHi(i)}
-                    onClick={() => pick(o)}
-                  >
-                    <span><Highlight text={o.nama} terms={terms} /></span>
-                    {o.id === value && <span className={s.pdTick}>✓</span>}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
         </div>
-      )}
-
-      {selected && !open && (
-        <p className={s.pdSelected}>
-          Terpilih: <strong>{selected.nama}</strong>
-          {selected.kelompok ? <span> · {selected.kelompok}</span> : null}
-        </p>
-      )}
+        <div className={s.modalBody}>
+          <input
+            className="input"
+            type="search"
+            placeholder="Cari dinas, badan, atau platform…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            style={{ marginBottom: "1rem" }}
+          />
+          <div className={s.accountList}>
+            {filtered.map((item, idx) => (
+              <div key={idx} className={s.accountCard}>
+                <strong>{item.instansi}</strong>
+                <p className="small muted">Platform: {item.platform}</p>
+                <div className={s.accountDetails}>
+                  <span className="xs">{item.akun}</span>
+                </div>
+              </div>
+            ))}
+            {filtered.length === 0 && <p className="muted small">Tidak ada akun yang sesuai pencarian.</p>}
+          </div>
+        </div>
+        <div className={s.modalFoot}>
+          <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
+            Tutup
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Main form                                                           */
+/* Komponen Formulir Utama                                             */
 /* ------------------------------------------------------------------ */
 
-export default function SurveyForm({ perangkatDaerah, loadError }) {
-  const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState("form"); // form | done | refused | already
-  const [a, setA] = useState({});
-  const [meta, setMeta] = useState({}); // { deviceId, startedAt, b2Order, b3Order, c2Order, step }
+export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }) {
+  const [stepIndex, setStepIndex] = useState(0);
+  const [answers, setAnswers] = useState({});
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState("");
-  const topRef = useRef(null);
+  const [isDone, setIsDone] = useState(false);
+  const [isRejected, setIsRejected] = useState(false);
+  const [isOutOfTarget, setIsOutOfTarget] = useState(false);
+  const [showAccounts, setShowAccounts] = useState(false);
+  const startTimeRef = useRef(null);
+  const formRef = useRef(null);
 
-  // Muat draft & ID perangkat (save & resume)
-  useEffect(() => {
-    let deviceId = localStorage.getItem(DEVICE_KEY);
-    if (!deviceId) {
-      deviceId = newId();
-      localStorage.setItem(DEVICE_KEY, deviceId);
+  // Dynamic step list based on skip logic (Klaster 1&2 vs Klaster 3)
+  const steps = useMemo(() => {
+    if (isKlaster12(answers)) {
+      return ["PS", "A", "B", "C", "D", "E", "F"];
     }
-    const done = localStorage.getItem(DONE_KEY);
-    let draft = null;
+    return ["PS", "A", "B", "F"];
+  }, [answers]);
+
+  const currentStep = steps[stepIndex] || "PS";
+
+  // Load draft from localStorage
+  useEffect(() => {
+    if (!startTimeRef.current) {
+      startTimeRef.current = Date.now();
+    }
+    /* eslint-disable react-hooks/set-state-in-effect */
     try {
-      draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (localStorage.getItem(DONE_KEY)) {
+        setIsDone(true);
+        return;
+      }
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.answers) setAnswers(parsed.answers);
+        if (typeof parsed.stepIndex === "number" && parsed.stepIndex < steps.length) {
+          setStepIndex(parsed.stepIndex);
+        }
+      }
     } catch {}
-    /* eslint-disable react-hooks/set-state-in-effect -- hidrasi satu kali dari localStorage */
-    if (done) setStatus("already");
-    setA(draft?.a ?? {});
-    setMeta({
-      deviceId,
-      startedAt: draft?.meta?.startedAt ?? null,
-      step: draft?.meta?.step ?? 0,
-      b2Order: draft?.meta?.b2Order ?? shuffle(B2_ITEMS.map((x) => x.k)),
-      b3Order: draft?.meta?.b3Order ?? shuffle(B3_ITEMS.map((x) => x.k)),
-      c2Order: draft?.meta?.c2Order ?? shuffle(OPT.C2.filter((o) => o.v !== "lainnya").map((o) => o.v)),
-    });
-    setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [steps.length]);
 
-  // Simpan draft otomatis
+  // Save draft
   useEffect(() => {
-    if (!ready || status !== "form" || !meta.startedAt) return;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ a, meta }));
-  }, [a, meta, ready, status]);
-
-  const user = isUser(a.c1);
-  const steps = useMemo(
-    () => ["PS", "A", "B1", "B3", "C1", "C", ...(user ? ["D"] : []), "E", "F"],
-    [user]
-  );
-  const stepIdx = Math.min(meta.step ?? 0, steps.length - 1);
-  const step = steps[stepIdx];
-  const progress = stepIdx === 0 ? 0 : Math.round((stepIdx / (steps.length - 1)) * 100);
-
-  const set = (k, v) => {
-    setA((prev) => ({ ...prev, [k]: v }));
-    if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
-  };
-
-  // C2a: hanya dari pilihan C2; terisi otomatis bila hanya satu
-  useEffect(() => {
-    const c2 = a.c2 || [];
-    /* eslint-disable react-hooks/set-state-in-effect -- aturan turunan C2 → C2a */
-    if (c2.length === 1 && a.c2a !== c2[0]) setA((p) => ({ ...p, c2a: c2[0] }));
-    else if (a.c2a && !c2.includes(a.c2a)) setA((p) => ({ ...p, c2a: undefined }));
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [a.c2, a.c2a]);
-
-  const go = (idx) => {
-    setMeta((m) => ({ ...m, step: idx }));
-    setErrors({});
-  };
-
-  // Selalu kembali ke bagian paling atas SETELAH langkah/status baru selesai dirender.
-  // (Scroll sebelum render membuat posisi berhenti di tengah pada layar HP.)
-  useEffect(() => {
-    if (!ready) return;
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    toTop();
-    const raf = requestAnimationFrame(toTop);
-    return () => cancelAnimationFrame(raf);
-  }, [stepIdx, status, ready]);
-
-  const next = () => {
-    const e = validateSection(step, a);
-    if (Object.keys(e).length) {
-      setErrors(e);
-      requestAnimationFrame(() =>
-        document.querySelector("[data-error='1']")?.scrollIntoView({ behavior: "smooth", block: "center" })
+    if (isDone || isRejected || isOutOfTarget) return;
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ answers, stepIndex, updated: Date.now() })
       );
+    } catch {}
+  }, [answers, stepIndex, isDone, isRejected, isOutOfTarget]);
+
+  const setAnswer = (field, val) => {
+    setAnswers((prev) => {
+      const next = { ...prev, [field]: val };
+      // Auto-select B3 if B1 only has 1 platform
+      if (field === "b1") {
+        const opts = b3Options(val);
+        if (opts.length === 1) next.b3 = opts[0].v;
+        else if (opts.length > 1 && next.b3 && !opts.some((o) => o.v === next.b3)) {
+          next.b3 = null;
+        }
+      }
+      return next;
+    });
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const handleNext = () => {
+    // Check PS consent
+    if (currentStep === "PS") {
+      if (answers.ps === "tidak") {
+        setIsRejected(true);
+        try {
+          localStorage.removeItem(DRAFT_KEY);
+        } catch {}
+        return;
+      }
+    }
+
+    // Check age population constraint
+    if (currentStep === "A") {
+      if (answers.a2 === "u17" && answers.a2_nikah === "belum") {
+        setIsOutOfTarget(true);
+        try {
+          localStorage.removeItem(DRAFT_KEY);
+        } catch {}
+        return;
+      }
+    }
+
+    const { ok, errors: valErrors } = validateSection(currentStep, answers);
+    if (!ok) {
+      setErrors(valErrors);
+      const firstErrKey = Object.keys(valErrors)[0];
+      const el = document.getElementById(`q-${firstErrKey}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    if (stepIdx < steps.length - 1) go(stepIdx + 1);
-    else submit();
+
+    setErrors({});
+    if (stepIndex < steps.length - 1) {
+      setStepIndex((idx) => idx + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      handleSubmit();
+    }
   };
 
-  async function post(body) {
-    const res = await fetch("/api/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const json = await res.json().catch(() => ({}));
-    return { res, json };
-  }
+  const handleBack = () => {
+    if (stepIndex > 0) {
+      setStepIndex((idx) => idx - 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
-  function finish(nextStatus) {
-    localStorage.setItem(DONE_KEY, new Date().toISOString());
-    localStorage.removeItem(DRAFT_KEY);
-    setStatus(nextStatus);
-  }
-
-  async function submit() {
+  const handleSubmit = async () => {
     setSubmitting(true);
-    setSubmitError("");
+    const duration = Math.round((Date.now() - startTimeRef.current) / 1000);
+    const indices = calculateIndices(answers);
+    let deviceId = "anonymous";
     try {
-      const { res, json } = await post({ consent: true, device_id: meta.deviceId, started_at: meta.startedAt, answers: a });
-      if (res.ok || res.status === 409) return finish(res.status === 409 ? "already" : "done");
-      if (res.status === 422 && json.errors) {
-        setErrors(json.errors);
-        setSubmitError("Beberapa jawaban perlu diperiksa kembali.");
-      } else {
-        const errorDetail = json.error ? ` (${json.error})` : "";
-        setSubmitError((json.message || "Gagal mengirim. Periksa koneksi lalu coba lagi.") + errorDetail);
+      deviceId = localStorage.getItem(DEVICE_KEY) || newId();
+      localStorage.setItem(DEVICE_KEY, deviceId);
+    } catch {}
+
+    const payload = {
+      ...answers,
+      ...indices,
+      periode: PERIODE,
+      duration_sec: duration,
+      device_id: deviceId,
+    };
+
+    try {
+      const res = await fetch("/api/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        alert(data.error || "Gagal mengirim survei. Silakan coba lagi.");
+        setSubmitting(false);
+        return;
       }
-    } catch {
-      setSubmitError("Gagal mengirim. Jawaban Anda tetap tersimpan di perangkat ini — silakan coba lagi.");
-    } finally {
+
+      setIsDone(true);
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+        localStorage.setItem(DONE_KEY, "true");
+      } catch {}
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      alert("Terjadi kesalahan jaringan saat mengirim data. Silakan coba lagi.");
       setSubmitting(false);
     }
-  }
+  };
 
-  async function consent(yes) {
-    if (yes) {
-      setMeta((m) => ({ ...m, startedAt: m.startedAt ?? new Date().toISOString() }));
-      go(1);
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await post({ consent: false, device_id: meta.deviceId });
-    } catch {}
-    setSubmitting(false);
-    finish("refused");
-  }
-
-  if (!ready) return <div className={`card ${s.panel} ${s.skeleton}`} aria-busy="true" />;
-
-  if (status !== "form") {
-    const content = {
-      done: ["✓", "Terima kasih atas partisipasi Anda", "Jawaban Anda sangat berharga bagi perumusan kebijakan pemanfaatan AI yang aman dan bermanfaat di Kabupaten Hulu Sungai Tengah."],
-      refused: ["♡", "Terima kasih", "Kami menghargai keputusan Anda. Anda dapat menutup halaman ini."],
-      already: ["✓", "Anda sudah mengisi survei ini", "Terima kasih. Setiap pegawai cukup mengisi satu kali. Silakan bagikan tautan survei kepada rekan kerja Anda."],
-    }[status];
+  // State: Penolakan (PS = Tidak bersedia)
+  if (isRejected) {
     return (
-      <div ref={topRef} className={`card ${s.panel} ${s.end} fade-up`}>
-        <span className={s.endIcon}>{content[0]}</span>
-        <h2>{content[1]}</h2>
-        <p className="muted">{content[2]}</p>
-        <div className="row gap-2" style={{ justifyContent: "center", marginTop: 20, flexWrap: "wrap" }}>
-          <Link href="/" className="btn btn-ghost">Kembali ke beranda</Link>
+      <div className={`card ${s.doneCard} fade-up`}>
+        <div className={s.doneIcon} style={{ background: "rgba(239, 68, 68, 0.15)", color: "var(--danger)" }}>
+          ✕
+        </div>
+        <h2>Terima Kasih</h2>
+        <p className="muted">
+          Anda memilih untuk tidak berpartisipasi dalam survei ini. Keputusan Anda kami hormati sepenuhnya.
+        </p>
+        <div className="row gap-2" style={{ justifyContent: "center", marginTop: "1.5rem" }}>
+          <Link href="/" className="btn btn-ghost btn-sm">
+            Kembali ke Beranda
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // State: Di luar populasi sasaran (< 17 tahun & belum menikah)
+  if (isOutOfTarget) {
+    return (
+      <div className={`card ${s.doneCard} fade-up`}>
+        <div className={s.doneIcon} style={{ background: "rgba(245, 158, 11, 0.15)", color: "var(--warn)" }}>
+          ℹ
+        </div>
+        <h2>Terima Kasih atas Antusiasme Anda</h2>
+        <p className="muted">
+          Sesuai ketentuan Kerangka Acuan Kerja (KAK) statistik sektoral, populasi sasaran survei ini adalah penduduk berusia minimal 17 tahun atau yang sudah/pernah menikah.
+        </p>
+        <div className="row gap-2" style={{ justifyContent: "center", marginTop: "1.5rem" }}>
+          <Link href="/" className="btn btn-ghost btn-sm">
+            Kembali ke Beranda
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // State: Selesai Pengisian
+  if (isDone) {
+    return (
+      <div className={`card ${s.doneCard} fade-up`}>
+        <div className={s.doneIcon}>✓</div>
+        <h2>Terima Kasih atas Partisipasi Anda!</h2>
+        <p className="muted">
+          Jawaban Anda telah berhasil kami catat secara anonim. Kontribusi Anda sangat berharga bagi Diskominfo SP Kabupaten Hulu Sungai Tengah dalam meningkatkan kualitas komunikasi publik dan pelayanan informasi pemerintahan daerah.
+        </p>
+        <div className="row gap-2" style={{ justifyContent: "center", marginTop: "1.5rem" }}>
+          <Link href="/" className="btn btn-primary btn-sm">
+            Kembali ke Beranda
+          </Link>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-ghost btn-sm"
             onClick={() => {
-              localStorage.removeItem(DONE_KEY);
-              localStorage.removeItem(DRAFT_KEY);
-              localStorage.removeItem(DEVICE_KEY);
-              window.location.reload();
+              try {
+                localStorage.removeItem(DONE_KEY);
+                localStorage.removeItem(DRAFT_KEY);
+              } catch {}
+              setIsDone(false);
+              setStepIndex(0);
+              setAnswers({});
+              startTimeRef.current = Date.now();
             }}
           >
-            🔄 Reset Sesi & Uji Coba Ulang
+            Isi Survei Baru
           </button>
         </div>
       </div>
     );
   }
 
-  const m = STEP_META[step];
-  const c2Opts = [...(meta.c2Order || []).map((v) => OPT.C2.find((o) => o.v === v)), OPT.C2.find((o) => o.v === "lainnya")];
+  const meta = STEP_META[currentStep] || {};
+  const progressPct = Math.round(((stepIndex + 1) / steps.length) * 100);
 
   return (
-    <div ref={topRef} className={s.wrap}>
-      {step !== "PS" && (
-        <div className={s.progress}>
-          <div className={s.progressMeta}>
-            <span>{m.sec}</span>
-            <span>{progress}%</span>
-          </div>
-          <div className={s.bar}><span style={{ width: `${progress}%` }} /></div>
+    <div className={s.wrap} ref={formRef}>
+      {/* Progress & Header */}
+      <div className={s.progressWrap}>
+        <div className={s.progressMeta}>
+          <span className="badge accent">{meta.sec}</span>
+          <span className="xs muted">
+            Langkah {stepIndex + 1} dari {steps.length} ({progressPct}%)
+          </span>
         </div>
-      )}
+        <div className={s.progressBar} role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100}>
+          <div className={s.progressFill} style={{ width: `${progressPct}%` }} />
+        </div>
+      </div>
 
-      <section key={step} className={`card ${s.panel} fade-up`}>
-        <header className={s.panelHead}>
-          <span className="badge accent">{m.sec}</span>
-          <h2>{m.title}</h2>
-          {m.note && <p className="muted small">{m.note}</p>}
-        </header>
+      <div className={s.formHead}>
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div>
+            <h2 className={s.stepTitle}>{meta.title}</h2>
+            {meta.note && <p className={s.stepNote}>{meta.note}</p>}
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setShowAccounts(true)}
+            style={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}
+          >
+            📋 Cek Akun Resmi Pemkab
+          </button>
+        </div>
+      </div>
 
-        {step === "PS" && (
-          <div className="stack gap-3">
-            <p>
-              Dinas Komunikasi, Informatika, Statistik dan Persandian (Diskominfo SP) Kabupaten Hulu Sungai Tengah sedang
-              menyelenggarakan survei untuk memahami pengetahuan, penggunaan, dan kebutuhan seluruh pegawai di lingkungan
-              Pemerintah Kabupaten Hulu Sungai Tengah (ASN maupun non-ASN) terkait teknologi Artificial Intelligence (AI),
-              seperti ChatGPT, Gemini, Claude, Copilot, dan fitur AI lainnya.
-            </p>
-            <p className="muted">
-              Pengisian sekitar 5–7 menit. Tidak ada jawaban benar atau salah, jawablah sesuai kondisi sebenarnya. Anda tetap
-              dapat mengisi meskipun belum pernah menggunakan AI. Mohon isi kuesioner ini satu kali saja.
-            </p>
-            <div className={s.rekomendasiBox}>
-              <div className={s.rekomendasiHeader}>
-                <span className={s.rekomendasiBadge}>Rekomendasi BPS</span>
-                <span className={s.rekomendasiTitle}>Survei Statistik Sektoral Resmi</span>
-              </div>
-              <div className={s.rekomendasiGrid}>
-                <div className={s.rekomendasiItem}>
-                  <span className={s.rekomendasiLabel}>Identitas Rekomendasi</span>
-                  <strong className={s.rekomendasiValue}>V-26.6307.002</strong>
-                </div>
-                <div className={s.rekomendasiItem}>
-                  <span className={s.rekomendasiLabel}>Tanggal Terbit</span>
-                  <strong className={s.rekomendasiValue}>21 Oktober 2026</strong>
-                </div>
-              </div>
-              <p className={s.rekomendasiNote}>
-                Kegiatan statistik sektoral ini telah memperoleh Rekomendasi Statistik dari Badan Pusat Statistik (BPS) sesuai PP No. 51 Tahun 1999 tentang Penyelenggaraan Statistik.
+      {/* STEP CONTENT */}
+      <div className={s.stepBody}>
+        {/* ============================================================== */}
+        {/* STEP PS: Persetujuan                                           */}
+        {/* ============================================================== */}
+        {currentStep === "PS" && (
+          <div className={s.stepSec}>
+            <div className={`card ${s.noticeCard}`}>
+              <h4>Petunjuk Umum & Kerahasiaan</h4>
+              <p className="small">
+                Selamat datang. Diskominfo SP Kabupaten Hulu Sungai Tengah menyelenggarakan survei ini untuk mengetahui pendapat masyarakat tentang media sosial resmi Pemkab HST dan Perangkat Daerah (misalnya Facebook, Instagram, TikTok, YouTube, dan Saluran WhatsApp) sebagai sarana komunikasi publik.
               </p>
+              <ul className="small muted" style={{ paddingLeft: "1.2rem", marginTop: "0.5rem" }}>
+                <li>Pengisian membutuhkan waktu sekitar 5–7 menit.</li>
+                <li>Tidak ada jawaban benar atau salah, jawablah sesuai pengalaman dan pendapat Anda.</li>
+                <li>Anda tetap dapat mengisi meskipun tidak menggunakan media sosial atau belum pernah melihat akun resmi Pemkab HST.</li>
+                <li>Survei terbuka bagi masyarakat yang berdomisili di dalam Kab. HST maupun di luar daerah.</li>
+                <li>
+                  <strong>Kerahasiaan Dijamin:</strong> Survei ini tidak menanyakan nama, NIK, nomor telepon, atau nama akun pribadi Anda. Data hanya digunakan untuk analisis statistik agregat sesuai UU No. 16/1997 dan UU No. 27/2022 (Pelindungan Data Pribadi).
+                </li>
+              </ul>
             </div>
-            <div className={s.notice}>
-              <strong>Kerahasiaan.</strong> Survei ini tidak menanyakan nama, NIP, atau data pribadi lain. Jawaban Anda
-              dijamin kerahasiaannya sesuai UU Nomor 16 Tahun 1997 dan UU Nomor 27 Tahun 2022, hanya dipakai untuk keperluan
-              statistik, dan dipublikasikan dalam bentuk agregat. Jawaban tidak berkaitan dengan penilaian kinerja Anda.
-            </div>
-            <div className={`${s.notice} ${s.noticeWarn}`}>
-              <strong>Informasi sensitif.</strong> Mohon tidak menuliskan data pribadi atau dokumen rahasia pada kolom isian
-              terbuka.
-            </div>
-            {meta.startedAt && <p className="small muted">Anda memiliki jawaban tersimpan. Melanjutkan dari terakhir kali.</p>}
-            <Question code="PS" title="Apakah Anda bersedia berpartisipasi dalam survei ini?">
-              <div className={s.consentRow}>
-                <button className="btn btn-primary btn-lg" onClick={() => consent(true)} disabled={submitting} id="consent-yes">
-                  Ya, saya bersedia secara sukarela dan telah membaca penjelasan di atas
-                </button>
-                <button className="btn btn-ghost" onClick={() => consent(false)} disabled={submitting} id="consent-no">
-                  Tidak bersedia
-                </button>
-              </div>
+
+            <Question
+              id="q-ps"
+              code="PS"
+              title="Apakah Anda bersedia berpartisipasi dalam survei ini?"
+              error={errors.ps}
+            >
+              <RadioCards
+                name="ps"
+                options={[
+                  { v: "ya", l: "Ya, saya bersedia secara sukarela dan telah membaca penjelasan di atas" },
+                  { v: "tidak", l: "Tidak bersedia" },
+                ]}
+                value={answers.ps}
+                onChange={(v) => setAnswer("ps", v)}
+              />
             </Question>
           </div>
         )}
 
-        {step === "A" && (
-          <div className="stack gap-4">
-            <Question code="A1" title="Nama Perangkat Daerah / unit kerja tempat Anda bertugas" error={errors.a1_pd_id}>
-              {perangkatDaerah.length === 0 ? (
-                <div className={`${s.notice} ${s.noticeWarn}`}>
-                  Daftar Perangkat Daerah belum tersedia
-                  {loadError === "config" ? " (Supabase belum dikonfigurasi)" : ""}. Hubungi admin Diskominfo SP.
-                </div>
-              ) : (
-                <PdPicker
-                  options={perangkatDaerah}
-                  value={a.a1_pd_id}
-                  onChange={(v) => set("a1_pd_id", v)}
-                  invalid={!!errors.a1_pd_id}
+        {/* ============================================================== */}
+        {/* STEP A: Identitas Responden                                    */}
+        {/* ============================================================== */}
+        {currentStep === "A" && (
+          <div className={s.stepSec}>
+            <Question
+              id="q-a1"
+              code="A1"
+              title="Tempat tinggal Anda saat ini"
+              hint="Pilih kecamatan domisili Anda di Kabupaten Hulu Sungai Tengah atau di luar HST."
+              error={errors.a1}
+            >
+              <select
+                className="select"
+                value={answers.a1 || ""}
+                onChange={(e) => setAnswer("a1", e.target.value)}
+                style={{ width: "100%", padding: "12px 14px", borderRadius: "10px" }}
+              >
+                <option value="">-- Pilih Wilayah / Kecamatan Tempat Tinggal --</option>
+                <optgroup label="Kabupaten Hulu Sungai Tengah">
+                  {OPT.A1.filter((x) => x.dalam_hst).map((opt) => (
+                    <option key={opt.v} value={opt.v}>
+                      {opt.l}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Luar Daerah">
+                  {OPT.A1.filter((x) => !x.dalam_hst).map((opt) => (
+                    <option key={opt.v} value={opt.v}>
+                      {opt.l}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            </Question>
+
+            <Question
+              id="q-a2"
+              code="A2"
+              title="Kelompok umur Anda"
+              error={errors.a2}
+            >
+              <RadioCards
+                name="a2"
+                options={OPT.A2}
+                value={answers.a2}
+                onChange={(v) => {
+                  setAnswer("a2", v);
+                  if (v !== "u17") setAnswer("a2_nikah", null);
+                }}
+                cols={2}
+              />
+            </Question>
+
+            {answers.a2 === "u17" && (
+              <Question
+                id="q-a2_nikah"
+                code="A2.1"
+                title="Konfirmasi: Apakah Anda sudah atau pernah menikah?"
+                hint="Sesuai KAK, responden di bawah 17 tahun harus sudah/pernah menikah untuk memenuhi kriteria populasi sasaran."
+                error={errors.a2_nikah}
+              >
+                <RadioCards
+                  name="a2_nikah"
+                  options={OPT.A2_NIKAH}
+                  value={answers.a2_nikah}
+                  onChange={(v) => setAnswer("a2_nikah", v)}
                 />
-              )}
-            </Question>
-            <Question code="A2" title="Klaster jabatan Anda saat ini" hint="Bila memenuhi lebih dari satu, pilih yang paling atas." error={errors.a2}>
-              <RadioCards name="a2" options={OPT.A2} value={a.a2} onChange={(v) => set("a2", v)} />
-            </Question>
-            <Question code="A3" title="Status kepegawaian" error={errors.a3 || errors.a3_lain}>
-              <RadioCards name="a3" options={OPT.A3.map((o) => (o.other ? { ...o, l: "Lainnya (sebutkan)" } : o))} value={a.a3} onChange={(v) => set("a3", v)} />
-              {a.a3 === "lainnya" && (
-                <input className="input" placeholder="Sebutkan status kepegawaian…" maxLength={LAINNYA_MAX} value={a.a3_lain ?? ""} onChange={(e) => set("a3_lain", e.target.value)} />
-              )}
-            </Question>
-            <div className={s.twoCol}>
-              <Question code="A4" title="Kelompok umur Anda" error={errors.a4}>
-                <RadioCards name="a4" options={OPT.A4} value={a.a4} onChange={(v) => set("a4", v)} cols={2} />
-              </Question>
-              <Question code="A5" title="Jenis kelamin" error={errors.a5}>
-                <RadioCards name="a5" options={OPT.A5} value={a.a5} onChange={(v) => set("a5", v)} cols={2} />
-              </Question>
-            </div>
-          </div>
-        )}
-
-        {step === "B1" && (
-          <div className="stack gap-4">
-            <Question code="B1" title="Sejauh mana Anda memahami apa itu teknologi AI (kecerdasan buatan) seperti ChatGPT, Gemini, atau fitur AI lainnya?" error={errors.b1}>
-              <Scale name="b1" value={a.b1} onChange={(v) => set("b1", v)} labels={SCALE_LABELS.B1} />
-            </Question>
-            <Question code="B2" title="Menurut Anda, apakah pernyataan berikut Benar atau Salah?" error={B2_ITEMS.some((it) => errors[it.k]) ? "Jawab semua pernyataan." : null}>
-              {(meta.b2Order || []).map((k, i) => {
-                const it = B2_ITEMS.find((x) => x.k === k);
-                return (
-                  <MatrixRow key={k} label={`${i + 1}. ${it.t}`} error={errors[k]}>
-                    <div className={s.seg}>
-                      {OPT.B2_ANSWER.map((o) => (
-                        <label key={o.v} className={`${s.segBtn} ${a[k] === o.v ? s.segOn : ""}`}>
-                          <input type="radio" name={k} checked={a[k] === o.v} onChange={() => set(k, o.v)} />
-                          {o.l}
-                        </label>
-                      ))}
-                    </div>
-                  </MatrixRow>
-                );
-              })}
-            </Question>
-          </div>
-        )}
-
-        {step === "B3" && (
-          <Question code="B3" title="Seberapa setuju Anda dengan pernyataan berikut?" hint="1 = Sangat tidak setuju, 5 = Sangat setuju" error={B3_ITEMS.some((it) => errors[it.k]) ? "Jawab semua pernyataan." : null}>
-            {(meta.b3Order || []).map((k, i) => {
-              const it = B3_ITEMS.find((x) => x.k === k);
-              return (
-                <MatrixRow key={k} label={`${i + 1}. ${it.t}`} error={errors[k]}>
-                  <Scale name={k} value={a[k]} onChange={(v) => set(k, v)} />
-                </MatrixRow>
-              );
-            })}
-          </Question>
-        )}
-
-        {step === "C1" && (
-          <Question code="C1" title="Seberapa sering Anda menggunakan aplikasi berbasis AI untuk keperluan dinas atau penyelesaian tugas kantor?" error={errors.c1}>
-            <RadioCards name="c1" options={OPT.C1} value={a.c1} onChange={(v) => set("c1", v)} />
-          </Question>
-        )}
-
-        {step === "C" && user && (
-          <div className="stack gap-4">
-            <Question code="C2" title="Aplikasi AI apa saja yang pernah Anda gunakan untuk pekerjaan dinas?" hint="Boleh pilih lebih dari satu." error={errors.c2}>
-              <CheckCards name="c2" group="C2" options={c2Opts} value={a.c2} onChange={(v) => set("c2", v)} other={a.c2_lain} onOther={(v) => set("c2_lain", v)} otherError={errors.c2_lain} />
-            </Question>
-            {(a.c2 || []).length > 0 && (
-              <Question code="C2a" title="Dari aplikasi tersebut, mana yang paling sering Anda gunakan?" error={errors.c2a}>
-                <RadioCards name="c2a" options={c2aOptions(a.c2, a.c2_lain)} value={a.c2a} onChange={(v) => set("c2a", v)} cols={2} />
               </Question>
             )}
-            <Question code="C3" title="Jenis akun yang paling sering Anda gunakan" error={errors.c3}>
-              <RadioCards name="c3" options={OPT.C3} value={a.c3} onChange={(v) => set("c3", v)} cols={2} />
+
+            <Question
+              id="q-a3"
+              code="A3"
+              title="Jenis Kelamin"
+              error={errors.a3}
+            >
+              <RadioCards
+                name="a3"
+                options={OPT.A3}
+                value={answers.a3}
+                onChange={(v) => setAnswer("a3", v)}
+                cols={2}
+              />
             </Question>
-            <Question code="C4" title="Untuk tugas apa saja Anda menggunakan AI?" hint="Boleh pilih lebih dari satu." error={errors.c4}>
-              <CheckCards name="c4" group="C4" options={OPT.C4} value={a.c4} onChange={(v) => set("c4", v)} other={a.c4_lain} onOther={(v) => set("c4_lain", v)} otherError={errors.c4_lain} />
-            </Question>
-            <Question code="C5" title="Seberapa besar AI membantu menghemat waktu penyelesaian tugas harian Anda?" error={errors.c5}>
-              <Scale name="c5" value={a.c5} onChange={(v) => set("c5", v)} labels={SCALE_LABELS.C5} />
-            </Question>
-            <Question code="C6" title="Secara umum, seberapa tepat dan berguna hasil AI untuk pekerjaan Anda?" error={errors.c6}>
-              <Scale name="c6" value={a.c6} onChange={(v) => set("c6", v)} labels={SCALE_LABELS.C6} />
+
+            <Question
+              id="q-a4"
+              code="A4"
+              title="Pekerjaan / kegiatan utama Anda"
+              error={errors.a4}
+            >
+              <RadioCards
+                name="a4"
+                options={OPT.A4}
+                value={answers.a4}
+                onChange={(v) => setAnswer("a4", v)}
+              />
+              {answers.a4 === "lainnya" && (
+                <div className={s.other} style={{ marginTop: "0.75rem" }}>
+                  <input
+                    className="input"
+                    placeholder="Sebutkan pekerjaan / kegiatan Anda…"
+                    maxLength={LAINNYA_MAX}
+                    value={answers.a4_lain ?? ""}
+                    onChange={(e) => setAnswer("a4_lain", e.target.value)}
+                  />
+                  {errors.a4_lain && <p className="error-text">{errors.a4_lain}</p>}
+                </div>
+              )}
             </Question>
           </div>
         )}
 
-        {step === "C" && !user && (
-          <Question code="C7" title="Apa alasan Anda belum menggunakan AI untuk tugas dinas?" hint="Pilih maksimal 3." error={errors.c7}>
-            <CheckCards name="c7" group="C7" options={OPT.C7} value={a.c7} onChange={(v) => set("c7", v)} max={3} other={a.c7_lain} onOther={(v) => set("c7_lain", v)} otherError={errors.c7_lain} />
-          </Question>
-        )}
-
-        {step === "D" && (
-          <div className="stack gap-4">
-            <Question code="D1" title="Informasi jenis apa yang pernah Anda masukkan atau unggah ke aplikasi AI untuk keperluan dinas?" hint="Boleh pilih lebih dari satu." error={errors.d1}>
-              <CheckCards name="d1" group="D1" options={OPT.D1} value={a.d1} onChange={(v) => set("d1", v)} />
+        {/* ============================================================== */}
+        {/* STEP B: Penggunaan Medsos & Keterpaparan Akun Resmi            */}
+        {/* ============================================================== */}
+        {currentStep === "B" && (
+          <div className={s.stepSec}>
+            <Question
+              id="q-b1"
+              code="B1"
+              title="Media sosial apa saja yang Anda gunakan dalam satu bulan terakhir?"
+              hint="Bisa memilih lebih dari satu. Jika tidak menggunakan, pilih opsi terakhir."
+              error={errors.b1}
+            >
+              <CheckCards
+                name="b1"
+                options={OPT.B1}
+                value={answers.b1 || []}
+                onChange={(v) => setAnswer("b1", v)}
+                other={answers.b1_lain}
+                onOther={(txt) => setAnswer("b1_lain", txt)}
+                otherError={errors.b1_lain}
+              />
             </Question>
-            <Question code="D2" title="Seberapa sering Anda memeriksa kembali kebenaran hasil AI sebelum dipakai dalam pekerjaan dinas?" error={errors.d2}>
-              <RadioCards name="d2" options={OPT.D2} value={a.d2} onChange={(v) => set("d2", v)} cols={2} />
+
+            {/* B2 & B3 hanya jika menggunakan media sosial */}
+            {!answers.b1?.includes("tidak_menggunakan") && (
+              <>
+                <Question
+                  id="q-b2"
+                  code="B2"
+                  title="Dalam 12 bulan terakhir, bagaimana keadaan Anda terhadap akun media sosial resmi Pemkab HST atau Perangkat Daerah?"
+                  hint="Akun resmi meliputi Facebook, Instagram, TikTok, YouTube, dan Saluran WhatsApp Pemkab HST serta dinas/badan/kecamatan."
+                  error={errors.b2}
+                >
+                  <RadioCards
+                    name="b2"
+                    options={OPT.B2}
+                    value={answers.b2}
+                    onChange={(v) => setAnswer("b2", v)}
+                  />
+                </Question>
+
+                {answers.b2 && answers.b2 !== "belum_pernah" && (
+                  <Question
+                    id="q-b3"
+                    code="B3"
+                    title="Melalui media sosial apa Anda paling sering melihat informasi dari akun resmi Pemkab HST?"
+                    hint="Pilihan diambil dari media sosial yang Anda gunakan pada pertanyaan B1."
+                    error={errors.b3}
+                  >
+                    <RadioCards
+                      name="b3"
+                      options={b3Options(answers.b1)}
+                      value={answers.b3}
+                      onChange={(v) => setAnswer("b3", v)}
+                    />
+                  </Question>
+                )}
+              </>
+            )}
+
+            <Question
+              id="q-b4"
+              code="B4"
+              title="Dari mana sumber informasi tentang kebijakan dan layanan Pemkab HST yang paling Anda percaya?"
+              hint="Pilih satu sumber informasi yang paling Anda percayai."
+              error={errors.b4}
+            >
+              <RadioCards
+                name="b4"
+                options={OPT.B4}
+                value={answers.b4}
+                onChange={(v) => setAnswer("b4", v)}
+              />
+              {answers.b4 === "lainnya" && (
+                <div className={s.other} style={{ marginTop: "0.75rem" }}>
+                  <input
+                    className="input"
+                    placeholder="Sebutkan sumber informasi lainnya…"
+                    maxLength={LAINNYA_MAX}
+                    value={answers.b4_lain ?? ""}
+                    onChange={(e) => setAnswer("b4_lain", e.target.value)}
+                  />
+                  {errors.b4_lain && <p className="error-text">{errors.b4_lain}</p>}
+                </div>
+              )}
             </Question>
           </div>
         )}
 
-        {step === "E" && (
-          <div className="stack gap-4">
-            <Question code="E1" title="Menurut Anda, apakah kualitas dan ketersediaan internet di kantor memadai untuk mengakses perangkat kerja berbasis cloud dan AI?" error={errors.e1}>
-              <Scale name="e1" value={a.e1} onChange={(v) => set("e1", v)} labels={SCALE_LABELS.E1} />
+        {/* ============================================================== */}
+        {/* STEP C: Kualitas dan Relevansi Konten (Klaster 1 & 2)          */}
+        {/* ============================================================== */}
+        {currentStep === "C" && (
+          <div className={s.stepSec}>
+            <Question
+              id="q-c1"
+              code="C1"
+              title="Dalam satu bulan terakhir, seberapa sering Anda melihat konten dari akun resmi Pemkab HST atau Perangkat Daerah?"
+              error={errors.c1}
+            >
+              <RadioCards
+                name="c1"
+                options={OPT.C1}
+                value={answers.c1}
+                onChange={(v) => setAnswer("c1", v)}
+              />
             </Question>
-            <Question code="E2" title="Apakah perangkat komputer / laptop yang tersedia memadai untuk menunjang pekerjaan digital, termasuk memanfaatkan AI?" error={errors.e2}>
-              <Scale name="e2" value={a.e2} onChange={(v) => set("e2", v)} labels={SCALE_LABELS.E2} />
+
+            <Question
+              id="q-c2"
+              code="C2"
+              title="Informasi apa yang paling Anda butuhkan dari media sosial Pemkab HST?"
+              hint="Pilih maksimal 3 jenis informasi."
+              error={errors.c2}
+            >
+              <CheckCards
+                name="c2"
+                options={OPT.C2}
+                value={answers.c2 || []}
+                onChange={(v) => setAnswer("c2", v)}
+                max={3}
+                other={answers.c2_lain}
+                onOther={(txt) => setAnswer("c2_lain", txt)}
+                otherError={errors.c2_lain}
+              />
             </Question>
-            <Question code="E3" title="Bagaimana kondisi pengelolaan data di unit kerja Anda?" error={errors.e3}>
-              <RadioCards name="e3" options={OPT.E3} value={a.e3} onChange={(v) => set("e3", v)} />
+
+            <fieldset className={s.q}>
+              <legend className={s.qHead}>
+                <span className={s.qCode}>C3</span>
+                <span>
+                  <span className={s.qTitle}>
+                    Seberapa setuju Anda dengan pernyataan berikut tentang konten akun resmi Pemkab HST?
+                  </span>
+                  <span className={s.qHint}>Beri penilaian pada skala 1 (Sangat tidak setuju) sampai 5 (Sangat setuju).</span>
+                </span>
+              </legend>
+              <div className={s.matrixWrap}>
+                {C3_ITEMS.map((item) => (
+                  <MatrixRow key={item.k} label={item.t} error={errors[item.k]}>
+                    <Scale
+                      name={item.k}
+                      value={answers[item.k]}
+                      onChange={(n) => setAnswer(item.k, n)}
+                      labels={SCALE_LABELS.c3}
+                    />
+                    {errors[item.k] && <p className="error-text">{errors[item.k]}</p>}
+                  </MatrixRow>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* STEP D: Interaksi dan Ketanggapan (Klaster 1 & 2)              */}
+        {/* ============================================================== */}
+        {currentStep === "D" && (
+          <div className={s.stepSec}>
+            <Question
+              id="q-d1"
+              code="D1"
+              title="Seberapa sering Anda memberi tanda suka (like), berkomentar, atau membagikan konten akun resmi Pemkab HST?"
+              error={errors.d1}
+            >
+              <RadioCards
+                name="d1"
+                options={OPT.D1}
+                value={answers.d1}
+                onChange={(v) => setAnswer("d1", v)}
+              />
             </Question>
-            <Question code="E4" title="Apakah di Perangkat Daerah / Pemkab HST sudah ada pedoman, SOP, atau aturan tentang penggunaan AI oleh pegawai?" error={errors.e4}>
-              <RadioCards name="e4" options={OPT.E4} value={a.e4} onChange={(v) => set("e4", v)} cols={2} />
+
+            <Question
+              id="q-d2"
+              code="D2"
+              title="Dalam 12 bulan terakhir, pernahkah Anda menyampaikan pertanyaan, aduan, atau masukan melalui komentar atau pesan ke akun resmi?"
+              error={errors.d2}
+            >
+              <RadioCards
+                name="d2"
+                options={OPT.D2}
+                value={answers.d2}
+                onChange={(v) => setAnswer("d2", v)}
+                cols={2}
+              />
             </Question>
-            <Question code="E5" title="Pernahkah Anda mengikuti pelatihan / sosialisasi tentang penggunaan AI?" error={errors.e5}>
-              <RadioCards name="e5" options={OPT.E5} value={a.e5} onChange={(v) => set("e5", v)} />
+
+            {answers.d2 === "pernah" && (
+              <>
+                <Question
+                  id="q-d3"
+                  code="D3"
+                  title="Bagaimana tanggapan atas pertanyaan atau aduan terakhir yang Anda sampaikan?"
+                  error={errors.d3}
+                >
+                  <RadioCards
+                    name="d3"
+                    options={OPT.D3}
+                    value={answers.d3}
+                    onChange={(v) => setAnswer("d3", v)}
+                  />
+                </Question>
+
+                {answers.d3 && answers.d3 !== "tidak_ditanggapi" && (
+                  <Question
+                    id="q-d4"
+                    code="D4"
+                    title="Seberapa puas Anda terhadap kecepatan dan kejelasan tanggapan tersebut?"
+                    hint="Beri nilai pada skala 1 (Sangat tidak puas) sampai 5 (Sangat puas)."
+                    error={errors.d4}
+                  >
+                    <Scale
+                      name="d4"
+                      value={answers.d4}
+                      onChange={(n) => setAnswer("d4", n)}
+                      labels={SCALE_LABELS.d4}
+                    />
+                  </Question>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* STEP E: Kepercayaan, Kepuasan, dan Manfaat (Klaster 1 & 2)     */}
+        {/* ============================================================== */}
+        {currentStep === "E" && (
+          <div className={s.stepSec}>
+            <Question
+              id="q-e1"
+              code="E1"
+              title="Seberapa percaya Anda terhadap kebenaran informasi yang disampaikan akun resmi Pemkab HST?"
+              hint="Skala 1 (Sangat tidak percaya) sampai 5 (Sangat percaya)."
+              error={errors.e1}
+            >
+              <Scale
+                name="e1"
+                value={answers.e1}
+                onChange={(n) => setAnswer("e1", n)}
+                labels={SCALE_LABELS.e1}
+              />
+            </Question>
+
+            <Question
+              id="q-e2"
+              code="E2"
+              title="Secara keseluruhan, seberapa puas Anda terhadap media sosial Pemkab HST sebagai sarana memperoleh informasi pemerintah?"
+              hint="Skala 1 (Sangat tidak puas) sampai 5 (Sangat puas)."
+              error={errors.e2}
+            >
+              <Scale
+                name="e2"
+                value={answers.e2}
+                onChange={(n) => setAnswer("e2", n)}
+                labels={SCALE_LABELS.e2}
+              />
+            </Question>
+
+            <Question
+              id="q-e3"
+              code="E3"
+              title="Seberapa besar akun resmi Pemkab HST membantu Anda memperoleh informasi atau mengakses layanan pemerintah?"
+              hint="Skala 1 (Tidak membantu sama sekali) sampai 5 (Sangat membantu)."
+              error={errors.e3}
+            >
+              <Scale
+                name="e3"
+                value={answers.e3}
+                onChange={(n) => setAnswer("e3", n)}
+                labels={SCALE_LABELS.e3}
+              />
+            </Question>
+
+            <Question
+              id="q-e4"
+              code="E4"
+              title="Apakah Anda bersedia mengajak keluarga atau teman untuk mengikuti akun resmi Pemkab HST?"
+              error={errors.e4}
+            >
+              <RadioCards
+                name="e4"
+                options={OPT.E4}
+                value={answers.e4}
+                onChange={(v) => setAnswer("e4", v)}
+              />
             </Question>
           </div>
         )}
 
-        {step === "F" && (
-          <div className="stack gap-4">
-            <Question code="F1" title="Apa hambatan utama yang membuat Anda / instansi Anda belum optimal memanfaatkan AI?" hint="Pilih maksimal 3." error={errors.f1}>
-              <CheckCards name="f1" group="F1" options={OPT.F1} value={a.f1} onChange={(v) => set("f1", v)} max={3} other={a.f1_lain} onOther={(v) => set("f1_lain", v)} otherError={errors.f1_lain} />
+        {/* ============================================================== */}
+        {/* STEP F: Hambatan dan Harapan (Seluruh Responden)               */}
+        {/* ============================================================== */}
+        {currentStep === "F" && (
+          <div className={s.stepSec}>
+            <Question
+              id="q-f1"
+              code="F1"
+              title="Apa hambatan utama Anda dalam memperoleh atau memahami informasi Pemkab HST melalui media sosial?"
+              hint="Pilih maksimal 3 hambatan, atau pilih 'Tidak ada hambatan'."
+              error={errors.f1}
+            >
+              <CheckCards
+                name="f1"
+                options={OPT.F1}
+                value={answers.f1 || []}
+                onChange={(v) => setAnswer("f1", v)}
+                max={3}
+                other={answers.f1_lain}
+                onOther={(txt) => setAnswer("f1_lain", txt)}
+                otherError={errors.f1_lain}
+              />
             </Question>
-            <Question code="F2" title="Seberapa khawatir Anda terhadap risiko berikut dalam penggunaan AI di lingkungan pemerintah?" hint="1 = Sangat tidak khawatir, 5 = Sangat khawatir" error={F2_ITEMS.some((it) => errors[it.k]) ? "Jawab semua butir risiko." : null}>
-              {F2_ITEMS.map((it, i) => (
-                <MatrixRow key={it.k} label={`${i + 1}. ${it.t}`} error={errors[it.k]}>
-                  <Scale name={it.k} value={a[it.k]} onChange={(v) => set(it.k, v)} />
-                </MatrixRow>
-              ))}
+
+            <Question
+              id="q-f2"
+              code="F2"
+              title="Perbaikan apa yang paling Anda harapkan dari media sosial Pemkab HST?"
+              hint="Pilih maksimal 3 perbaikan."
+              error={errors.f2}
+            >
+              <CheckCards
+                name="f2"
+                options={OPT.F2}
+                value={answers.f2 || []}
+                onChange={(v) => setAnswer("f2", v)}
+                max={3}
+                other={answers.f2_lain}
+                onOther={(txt) => setAnswer("f2_lain", txt)}
+                otherError={errors.f2_lain}
+              />
             </Question>
-            <Question code="F3" title="Apakah Anda bersedia mengikuti pelatihan / Bimtek tentang penggunaan AI yang aman?" error={errors.f3}>
-              <RadioCards name="f3" options={OPT.F3} value={a.f3} onChange={(v) => set("f3", v)} cols={3} />
-            </Question>
-            <Question code="F4" title="(Opsional) Saran atau masukan lain untuk Diskominfo SP terkait pemanfaatan AI di lingkungan Pemkab HST" error={errors.f4}>
-              <div className={`${s.notice} ${s.noticeWarn}`}>Mohon tidak mencantumkan data pribadi atau informasi rahasia.</div>
-              <textarea className="textarea" maxLength={F4_MAX} value={a.f4 ?? ""} onChange={(e) => set("f4", e.target.value)} placeholder="Tulis saran Anda di sini…" id="f4" />
-              <p className={s.counter}>{(a.f4 ?? "").length}/{F4_MAX} karakter</p>
+
+            <Question
+              id="q-f3"
+              code="F3"
+              title="(Opsional) Saran atau masukan lain untuk Diskominfo SP Kab. HST terkait media sosial Pemkab HST"
+              hint={`Maksimal ${F3_MAX} karakter.`}
+              error={errors.f3}
+            >
+              <textarea
+                className="input"
+                rows={4}
+                placeholder="Tuliskan aspirasi, kritik, atau saran konstruktif Anda di sini…"
+                maxLength={F3_MAX}
+                value={answers.f3 ?? ""}
+                onChange={(e) => setAnswer("f3", e.target.value)}
+                style={{ width: "100%", borderRadius: "10px", resize: "vertical" }}
+              />
+              <p className="xs faint" style={{ textAlign: "right", marginTop: "4px" }}>
+                {(answers.f3 || "").length} / {F3_MAX} karakter
+              </p>
             </Question>
           </div>
         )}
+      </div>
 
-        {step !== "PS" && (
-          <footer className={s.nav}>
-            <button className="btn btn-ghost" onClick={() => go(stepIdx - 1)} disabled={submitting} id="btn-back">
-              ← Kembali
-            </button>
-            <div className="stack gap-1" style={{ alignItems: "flex-end" }}>
-              <button className="btn btn-primary" onClick={next} disabled={submitting} id="btn-next">
-                {stepIdx === steps.length - 1 ? (submitting ? "Mengirim…" : "Kirim Jawaban ✓") : <>Lanjut <span className="arrow">→</span></>}
-              </button>
-              {submitError && <p className="error-text">{submitError}</p>}
-            </div>
-          </footer>
-        )}
-      </section>
-      {step !== "PS" && <p className={s.saved}>Jawaban tersimpan otomatis di perangkat ini.</p>}
+      {/* Navigasi Formulir */}
+      <div className={s.navRow}>
+        {stepIndex > 0 ? (
+          <button type="button" className="btn btn-ghost" onClick={handleBack} disabled={submitting}>
+            ← Kembali
+          </button>
+        ) : <div />}
+
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={handleNext}
+          disabled={submitting}
+        >
+          {submitting
+            ? "Mengirim…"
+            : stepIndex === steps.length - 1
+            ? "Kirim Kuesioner ✓"
+            : "Lanjutkan →"}
+        </button>
+      </div>
+
+      {/* Modal Daftar Akun Resmi */}
+      {showAccounts && (
+        <AccountsModal
+          accounts={officialAccounts}
+          onClose={() => setShowAccounts(false)}
+        />
+      )}
     </div>
   );
 }

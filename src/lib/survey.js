@@ -1,393 +1,449 @@
 /**
  * Definisi kuesioner, aturan alur (skip logic), validasi, dan rumus indeks.
- * Sumber: KAK dan Instrumen Survei Pemanfaatan AI Pemkab HST 2026
- *   - Bagian II  : Instrumen / Kuesioner (PS, A1–F4)
+ * Sumber: KAK dan Instrumen Survei Efektivitas Pemanfaatan Media Sosial
+ * Pemerintah Kabupaten Hulu Sungai Tengah Tahun 2026 (Diskominfo SP)
+ *   - Bagian II  : Instrumen / Kuesioner (PS, A1–F3)
  *   - Lampiran 1 : Alur pertanyaan (skip logic)
- *   - Lampiran 2 : Kunci jawaban dan rumus indeks komposit
- *
- * Modul ini dipakai bersama oleh formulir survei (client), API submit (server),
- * dashboard, dan ekspor CSV, sehingga aturan hanya didefinisikan di satu tempat.
+ *   - Lampiran 2 : Penyekoran dan rumus indeks komposit (IKK, IKP, SK, SM, IEMS)
+ *   - Lampiran 3 : Matriks tujuan, indikator, dan pertanyaan (I-01 s/d I-16)
  */
 
 export const PERIODE = 2026;
-export const F4_MAX = 500;
+export const F3_MAX = 500;
 export const LAINNYA_MAX = 100;
-export const FAST_THRESHOLD_SEC = 120; // < 2 menit dianggap tidak wajar (KAK N.1)
+export const FAST_THRESHOLD_SEC = 60; // < 1 menit dianggap tidak wajar
 
 /* ------------------------------------------------------------------ */
 /* Opsi jawaban                                                        */
 /* ------------------------------------------------------------------ */
 
 export const OPT = {
+  A1: [
+    { v: "barabai", l: "Kecamatan Barabai", dalam_hst: true },
+    { v: "batu_benawa", l: "Kecamatan Batu Benawa", dalam_hst: true },
+    { v: "hantakan", l: "Kecamatan Hantakan", dalam_hst: true },
+    { v: "batang_alai_selatan", l: "Kecamatan Batang Alai Selatan", dalam_hst: true },
+    { v: "limpasu", l: "Kecamatan Limpasu", dalam_hst: true },
+    { v: "batang_alai_timur", l: "Kecamatan Batang Alai Timur", dalam_hst: true },
+    { v: "batang_alai_utara", l: "Kecamatan Batang Alai Utara", dalam_hst: true },
+    { v: "pandawan", l: "Kecamatan Pandawan", dalam_hst: true },
+    { v: "labuan_amas_utara", l: "Kecamatan Labuan Amas Utara", dalam_hst: true },
+    { v: "labuan_amas_selatan", l: "Kecamatan Labuan Amas Selatan", dalam_hst: true },
+    { v: "haruyan", l: "Kecamatan Haruyan", dalam_hst: true },
+    { v: "luar_hst", l: "Di luar Kabupaten Hulu Sungai Tengah", dalam_hst: false },
+  ],
   A2: [
-    {
-      v: "kebijakan",
-      l: "Pimpinan / pengambil kebijakan",
-      d: "Pimpinan tinggi pratama, Kepala dan Sekretaris Perangkat Daerah, Camat, pejabat administrator",
-    },
-    {
-      v: "teknis",
-      l: "Teknis",
-      d: "Jabatan Fungsional Tertentu (JFT), mis. Pranata Komputer, Statistisi, Arsiparis, Perencana, guru, tenaga kesehatan; pengelola data dan informasi, administrator aplikasi / website, operator / walidata pendukung, termasuk tenaga non-ASN",
-    },
-    {
-      v: "pelaksana",
-      l: "Pelaksana",
-      d: "Pejabat pengawas, staf administrasi / pelaksana umum, petugas pelayanan publik, tenaga non-ASN lainnya",
-    },
+    { v: "u17", l: "Di bawah 17 Tahun" },
+    { v: "17_25", l: "17 – 25 Tahun" },
+    { v: "26_35", l: "26 – 35 Tahun" },
+    { v: "36_45", l: "36 – 45 Tahun" },
+    { v: "46_55", l: "46 – 55 Tahun" },
+    { v: "55_plus", l: "Di atas 55 Tahun" },
+  ],
+  A2_NIKAH: [
+    { v: "sudah", l: "Sudah / Pernah menikah" },
+    { v: "belum", l: "Belum pernah menikah" },
   ],
   A3: [
-    { v: "pns", l: "PNS" },
-    { v: "pppk", l: "PPPK" },
-    { v: "pppk_pw", l: "PPPK paruh waktu" },
-    { v: "non_asn", l: "Tenaga non-ASN (honorer / kontrak, harian lepas, tenaga ahli, alih daya)" },
-    { v: "lainnya", l: "Lainnya", other: true },
-  ],
-  A4: [
-    { v: "20_30", l: "20–30 tahun" },
-    { v: "31_40", l: "31–40 tahun" },
-    { v: "41_50", l: "41–50 tahun" },
-    { v: "50_plus", l: "Di atas 50 tahun" },
-  ],
-  A5: [
     { v: "L", l: "Laki-laki" },
     { v: "P", l: "Perempuan" },
   ],
-  B2_ANSWER: [
-    { v: "benar", l: "Benar" },
-    { v: "salah", l: "Salah" },
-    { v: "tidak_tahu", l: "Tidak tahu" },
+  A4: [
+    { v: "pelajar", l: "Pelajar / Mahasiswa" },
+    { v: "asn", l: "ASN / TNI / Polri" },
+    { v: "swasta", l: "Karyawan Swasta / BUMN / BUMD" },
+    { v: "wiraswasta", l: "Wiraswasta / Pedagang / Pelaku UMKM" },
+    { v: "petani", l: "Petani / Pekebun / Peternak / Nelayan" },
+    { v: "irt", l: "Ibu Rumah Tangga" },
+    { v: "tidak_bekerja", l: "Tidak / Belum Bekerja" },
+    { v: "lainnya", l: "Lainnya", other: true },
+  ],
+  B1: [
+    { v: "facebook", l: "Facebook" },
+    { v: "instagram", l: "Instagram" },
+    { v: "tiktok", l: "TikTok" },
+    { v: "youtube", l: "YouTube" },
+    { v: "whatsapp", l: "WhatsApp (termasuk Saluran / Channel)" },
+    { v: "twitter", l: "X (Twitter)" },
+    { v: "threads", l: "Threads" },
+    { v: "lainnya", l: "Lainnya", other: true },
+    { v: "tidak_menggunakan", l: "Saya tidak menggunakan media sosial", exclusive: true },
+  ],
+  B2: [
+    { v: "mengikuti", l: "Saya mengikuti (follow/subscribe/bergabung) minimal satu akun resmi", klaster: 1 },
+    { v: "melihat", l: "Saya pernah melihat kontennya, tetapi tidak mengikuti", klaster: 2 },
+    { v: "belum_pernah", l: "Saya belum pernah melihat kontennya", klaster: 3 },
+  ],
+  B4: [
+    { v: "medsos_resmi", l: "Media Sosial Resmi Pemkab. HST / Perangkat Daerah" },
+    { v: "website_resmi", l: "Website Resmi Pemkab. HST / Perangkat Daerah" },
+    { v: "media_massa", l: "Media Massa (Televisi, Radio, Surat Kabar, Portal Berita)" },
+    { v: "grup_non_pemda", l: "Grup Percakapan atau Akun Media Sosial Non-Pemerintah" },
+    { v: "aparat_desa", l: "Aparat Desa / Kelurahan / RT, atau Tokoh Masyarakat" },
+    { v: "keluarga_teman", l: "Keluarga, Tetangga, atau Teman" },
+    { v: "lainnya", l: "Lainnya", other: true },
   ],
   C1: [
-    { v: "harian", l: "Setiap hari" },
+    { v: "harian", l: "Hampir setiap hari" },
     { v: "mingguan", l: "Beberapa kali seminggu" },
     { v: "bulanan", l: "Beberapa kali sebulan" },
     { v: "jarang", l: "Jarang (kurang dari sekali sebulan)" },
-    { v: "belum", l: "Belum pernah" },
+    { v: "tidak_sama_sekali", l: "Tidak sama sekali dalam satu bulan terakhir" },
   ],
   C2: [
-    { v: "chatgpt", l: "ChatGPT (OpenAI)" },
-    { v: "gemini", l: "Gemini (Google)" },
-    { v: "claude", l: "Claude (Anthropic)" },
-    { v: "copilot", l: "Microsoft Copilot" },
-    { v: "metaai", l: "Meta AI (WhatsApp / Instagram)" },
-    { v: "deepseek", l: "DeepSeek" },
-    { v: "grok", l: "Grok" },
-    { v: "perplexity", l: "Perplexity" },
-    { v: "desain", l: "Aplikasi AI desain atau presentasi (Canva AI, Gamma, dan sejenisnya)" },
-    { v: "lainnya", l: "Aplikasi AI lainnya", other: true },
-  ],
-  C3: [
-    { v: "gratis", l: "Gratis (akun pribadi)" },
-    { v: "berbayar", l: "Berbayar (langganan pribadi)" },
-    { v: "instansi", l: "Disediakan oleh kantor / instansi" },
-    { v: "campuran", l: "Campuran / tidak menentu" },
-  ],
-  C4: [
-    { v: "naskah", l: "Menyusun draf naskah dinas, sambutan, atau laporan" },
-    { v: "referensi", l: "Mencari referensi atau menyusun kajian kebijakan / aturan hukum" },
-    { v: "data", l: "Mengolah dan menganalisis data angka / tabel" },
-    { v: "paparan", l: "Membuat bahan paparan, infografis, atau desain media" },
-    { v: "ringkasan", l: "Menerjemahkan atau merangkum dokumen, serta membuat notulensi rapat" },
-    { v: "kode", l: "Membuat kode, formula, atau otomasi pekerjaan" },
-    { v: "konten", l: "Menyiapkan konten layanan atau informasi publik / media sosial" },
-    { v: "lainnya", l: "Lainnya", other: true },
-  ],
-  C7: [
-    { v: "tidak_tahu_cara", l: "Belum mengetahui cara menggunakannya" },
-    { v: "tidak_butuh", l: "Tidak membutuhkan untuk tugas saya" },
-    { v: "aturan", l: "Khawatir melanggar aturan / belum ada pedoman" },
-    { v: "keamanan", l: "Khawatir keamanan data" },
-    { v: "perangkat", l: "Tidak ada perangkat / jaringan yang mendukung" },
-    { v: "tidak_percaya", l: "Tidak percaya pada hasil AI" },
+    { v: "layanan_publik", l: "Layanan publik (kependudukan, kesehatan, pendidikan, perizinan)" },
+    { v: "bansos", l: "Program bantuan sosial dan pemberdayaan" },
+    { v: "kebijakan", l: "Pengumuman, kebijakan, dan peraturan daerah" },
+    { v: "infrastruktur", l: "Pembangunan dan infrastruktur (jalan, air bersih, listrik)" },
+    { v: "darurat", l: "Kebencanaan, cuaca, dan keadaan darurat" },
+    { v: "karir", l: "Lowongan kerja, pelatihan, dan beasiswa" },
+    { v: "ekonomi", l: "Ekonomi, harga kebutuhan pokok, dan UMKM" },
+    { v: "kegiatan_pemda", l: "Kegiatan pimpinan daerah dan pemerintahan" },
+    { v: "pariwisata", l: "Pariwisata, budaya, dan agenda daerah" },
     { v: "lainnya", l: "Lainnya", other: true },
   ],
   D1: [
-    { v: "publik", l: "Informasi yang sudah terbuka untuk umum" },
-    { v: "umum", l: "Konsep / tulisan umum tanpa data spesifik instansi" },
-    { v: "internal", l: "Dokumen internal yang tidak bersifat rahasia" },
-    { v: "pribadi", l: "Data pribadi (nama, NIK, alamat warga atau pegawai)", sensitive: true },
-    {
-      v: "keuangan_rahasia",
-      l: "Data keuangan / anggaran yang belum dipublikasikan, atau dokumen berklasifikasi rahasia / terbatas",
-      sensitive: true,
-    },
-    { v: "kode_sandi", l: "Kode program, kata sandi, atau konfigurasi sistem", sensitive: true },
-    { v: "tidak_pernah", l: "Saya tidak pernah memasukkan data dinas", exclusive: true },
-  ],
-  D2: [
-    { v: "selalu", l: "Selalu" },
     { v: "sering", l: "Sering" },
     { v: "kadang", l: "Kadang-kadang" },
+    { v: "jarang", l: "Jarang" },
     { v: "tidak_pernah", l: "Tidak pernah" },
   ],
-  E3: [
-    { v: "terpusat", l: "Sebagian besar data sudah digital, terstruktur, dan terpusat" },
-    { v: "tersebar", l: "Data sudah digital tetapi tersebar di masing-masing komputer pegawai" },
-    { v: "fisik", l: "Sebagian besar data masih berupa dokumen fisik / kertas" },
-    { v: "tidak_tahu", l: "Tidak tahu" },
+  D2: [
+    { v: "pernah", l: "Pernah" },
+    { v: "tidak_pernah", l: "Tidak pernah" },
+  ],
+  D3: [
+    { v: "tuntas", l: "Ditanggapi dan masalah / pertanyaan saya tuntas" },
+    { v: "belum_tuntas", l: "Ditanggapi, tetapi belum tuntas" },
+    { v: "tidak_ditanggapi", l: "Tidak ditanggapi" },
   ],
   E4: [
-    { v: "ada_sosialisasi", l: "Ada dan sudah disosialisasikan" },
-    { v: "ada_belum", l: "Ada tetapi belum disosialisasikan" },
-    { v: "belum_ada", l: "Belum ada" },
-    { v: "tidak_tahu", l: "Tidak tahu" },
-  ],
-  E5: [
-    { v: "instansi", l: "Ya, diselenggarakan instansi / pemerintah" },
-    { v: "mandiri", l: "Ya, secara mandiri atau dari pihak lain" },
-    { v: "tidak_pernah", l: "Tidak pernah" },
+    { v: "bersedia", l: "Bersedia" },
+    { v: "ragu", l: "Ragu-ragu" },
+    { v: "tidak_bersedia", l: "Tidak bersedia" },
   ],
   F1: [
-    { v: "pengetahuan", l: "Kurangnya pengetahuan / belum ada pelatihan teknis" },
-    { v: "infrastruktur", l: "Infrastruktur (internet / komputer) tidak mendukung" },
-    { v: "aturan", l: "Khawatir melanggar aturan karena belum ada pedoman / SOP dari Pemda" },
-    { v: "keamanan", l: "Kekhawatiran tentang keamanan data instansi" },
-    { v: "akun_biaya", l: "Tidak ada akun / perangkat resmi atau biaya langganan" },
-    { v: "kualitas", l: "Kualitas hasil AI diragukan" },
-    { v: "pimpinan", l: "Dukungan pimpinan belum ada" },
+    { v: "tidak_tahu_akun", l: "Tidak tahu akun resmi Pemkab. HST / Perangkat Daerah" },
+    { v: "sulit_bedakan", l: "Sulit membedakan akun resmi dan akun tidak resmi / palsu" },
+    { v: "kurang_lengkap", l: "Informasi kurang lengkap atau kurang jelas" },
+    { v: "terlambat", l: "Informasi terlambat disampaikan" },
+    { v: "bahasa_sulit", l: "Bahasa atau istilah sulit dipahami" },
+    { v: "tidak_ditanggapi", l: "Pertanyaan atau aduan tidak ditanggapi" },
+    { v: "kuota_jaringan", l: "Kuota internet atau jaringan terbatas" },
+    { v: "tidak_menggunakan", l: "Tidak menggunakan media sosial" },
     { v: "tidak_ada", l: "Tidak ada hambatan", exclusive: true },
     { v: "lainnya", l: "Lainnya", other: true },
   ],
-  F3: [
-    { v: "bersedia", l: "Bersedia" },
-    { v: "ragu", l: "Ragu-ragu" },
-    { v: "tidak", l: "Tidak bersedia" },
+  F2: [
+    { v: "layanan_lengkap", l: "Informasi layanan publik yang lebih lengkap dan praktis (syarat, alur, jadwal)" },
+    { v: "tanggapan_cepat", l: "Tanggapan yang lebih cepat atas pertanyaan dan aduan" },
+    { v: "bahasa_sederhana", l: "Bahasa yang lebih sederhana atau menggunakan bahasa daerah" },
+    { v: "video_infografis", l: "Lebih banyak video pendek dan infografis" },
+    { v: "live_dialog", l: "Siaran langsung atau dialog interaktif dengan pemerintah" },
+    { v: "penanda_resmi", l: "Penanda akun resmi yang jelas agar tidak tertipu akun palsu" },
+    { v: "info_darurat", l: "Informasi darurat dan kebencanaan yang lebih cepat" },
+    { v: "lainnya", l: "Lainnya", other: true },
   ],
 };
 
-/** Butir B2 (pengetahuan) beserta kunci jawaban — Lampiran 2, Tabel 19. */
-export const B2_ITEMS = [
-  { k: "b2_1", t: "Aplikasi AI generatif dapat menghasilkan jawaban yang tampak meyakinkan tetapi ternyata keliru.", key: "benar" },
-  { k: "b2_2", t: "Informasi yang dimasukkan ke aplikasi AI publik dapat disimpan atau diproses oleh penyedia layanan.", key: "benar" },
-  { k: "b2_3", t: "Hasil keluaran AI pasti akurat sehingga tidak perlu diperiksa kembali.", key: "salah" },
-  { k: "b2_4", t: "Dokumen dinas yang bersifat rahasia aman diunggah ke aplikasi AI publik yang gratis.", key: "salah" },
-];
-
-/** Butir B3 (sikap). B3.2 dilaporkan terpisah, tidak masuk Indeks Sikap. */
-export const B3_ITEMS = [
-  { k: "b3_1", t: "AI dapat membantu meningkatkan efisiensi pekerjaan pegawai." },
-  { k: "b3_2", t: "Penggunaan AI di lingkungan Pemkab perlu diatur dalam pedoman resmi." },
-  { k: "b3_3", t: "Hasil keluaran AI harus selalu diperiksa manusia sebelum dipakai dalam dokumen dinas." },
-  { k: "b3_4", t: "Saya tertarik meningkatkan kemampuan menggunakan AI untuk mendukung tugas saya." },
-];
-
-export const F2_ITEMS = [
-  { k: "f2_1", t: "Kebocoran data / dokumen instansi atau data pribadi ke platform AI publik" },
-  { k: "f2_2", t: "Hasil AI yang keliru terbawa ke dokumen atau kebijakan" },
-  { k: "f2_3", t: "Ketergantungan berlebihan pada AI" },
-  { k: "f2_4", t: "Pelanggaran hak cipta / plagiarisme" },
+export const C3_ITEMS = [
+  { k: "c3_1", t: "Informasi yang disampaikan sesuai dengan kebutuhan saya." },
+  { k: "c3_2", t: "Bahasa dan penyajian informasi mudah dipahami." },
+  { k: "c3_3", t: "Informasi disampaikan dengan cepat dan selalu terbaru." },
+  { k: "c3_4", t: "Tampilan konten (gambar, infografis, video) menarik untuk dilihat." },
 ];
 
 export const SCALE_LABELS = {
-  B1: ["Sangat tidak paham", "Sangat paham"],
-  B3: ["Sangat tidak setuju", "Sangat setuju"],
-  C5: ["Tidak menghemat sama sekali", "Sangat menghemat waktu"],
-  C6: ["Sangat tidak tepat / berguna", "Sangat tepat / berguna"],
-  E1: ["Sangat buruk", "Sangat baik"],
-  E2: ["Sangat tidak memadai", "Sangat memadai"],
-  F2: ["Sangat tidak khawatir", "Sangat khawatir"],
+  c3: { min: "1 = Sangat tidak setuju", max: "5 = Sangat setuju" },
+  d4: { min: "1 = Sangat tidak puas", max: "5 = Sangat puas" },
+  e1: { min: "1 = Sangat tidak percaya", max: "5 = Sangat percaya" },
+  e2: { min: "1 = Sangat tidak puas", max: "5 = Sangat puas" },
+  e3: { min: "1 = Tidak membantu sama sekali", max: "5 = Sangat membantu" },
 };
 
-export const SENSITIVE_D1 = OPT.D1.filter((o) => o.sensitive).map((o) => o.v);
+/* ------------------------------------------------------------------ */
+/* Logika Klaster & Alur (Skip Logic)                                  */
+/* ------------------------------------------------------------------ */
 
-export function labelOf(group, value) {
-  const o = OPT[group]?.find((x) => x.v === value);
-  return o ? o.l : value ?? "";
+/**
+ * Menentukan klaster responden berdasarkan B1 dan B2:
+ * - Klaster 1: Mengikuti akun resmi (B2 = "mengikuti")
+ * - Klaster 2: Pernah melihat konten akun resmi (B2 = "melihat")
+ * - Klaster 3: Tidak menggunakan medsos (B1 = "tidak_menggunakan") ATAU belum pernah melihat (B2 = "belum_pernah")
+ */
+export function getKlaster(ans = {}) {
+  const b1Arr = Array.isArray(ans.b1) ? ans.b1 : [];
+  if (b1Arr.includes("tidak_menggunakan")) return 3;
+  if (ans.b2 === "belum_pernah") return 3;
+  if (ans.b2 === "mengikuti") return 1;
+  if (ans.b2 === "melihat") return 2;
+  return 3;
 }
 
-/* ------------------------------------------------------------------ */
-/* Skip logic                                                          */
-/* ------------------------------------------------------------------ */
-
-/** Lampiran 1: C1 = "Belum pernah" → lewati C2–C6 & Seksi D, tampilkan C7. */
-export const isUser = (c1) => !!c1 && c1 !== "belum";
-
-/** C2a hanya menampilkan aplikasi yang dipilih pada C2. */
-export function c2aOptions(c2 = [], c2Lain = "") {
-  return OPT.C2.filter((o) => c2.includes(o.v)).map((o) =>
-    o.v === "lainnya" && c2Lain ? { ...o, l: `Lainnya: ${c2Lain}` } : o
-  );
-}
-
-/** Opsi eksklusif (D1 "tidak pernah", F1 "tidak ada hambatan"). */
-export function toggleMulti(group, current = [], value, max) {
-  const opt = OPT[group].find((o) => o.v === value);
-  const has = current.includes(value);
-  if (has) return current.filter((v) => v !== value);
-  if (opt?.exclusive) return [value];
-  const exclusive = OPT[group].filter((o) => o.exclusive).map((o) => o.v);
-  const next = current.filter((v) => !exclusive.includes(v));
-  if (max && next.length >= max) return next; // batas maksimal tercapai
-  return [...next, value];
-}
-
-/* ------------------------------------------------------------------ */
-/* Validasi (dipakai server sebelum menyimpan)                         */
-/* ------------------------------------------------------------------ */
-
-const inOpts = (group, v) => OPT[group].some((o) => o.v === v);
-const isScale = (v) => Number.isInteger(v) && v >= 1 && v <= 5;
-const cleanText = (s, max) =>
-  typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "";
-
-function checkMulti(errors, field, group, arr, { max, otherText } = {}) {
-  if (!Array.isArray(arr) || arr.length === 0) {
-    errors[field] = "Pilih minimal satu jawaban.";
-    return;
-  }
-  if (arr.some((v) => !inOpts(group, v)) || new Set(arr).size !== arr.length) {
-    errors[field] = "Pilihan tidak valid.";
-    return;
-  }
-  const excl = OPT[group].filter((o) => o.exclusive).map((o) => o.v);
-  if (arr.length > 1 && arr.some((v) => excl.includes(v))) {
-    errors[field] = "Opsi eksklusif tidak dapat dipilih bersama opsi lain.";
-  }
-  if (max && arr.length > max) errors[field] = `Pilih maksimal ${max} jawaban.`;
-  if (arr.includes("lainnya") && !otherText) errors[`${field}_lain`] = "Sebutkan isian lainnya.";
+export function isKlaster12(ans = {}) {
+  const k = getKlaster(ans);
+  return k === 1 || k === 2;
 }
 
 /**
- * Validasi per seksi — dipakai formulir (per langkah) dan server (seluruhnya).
- * @returns {Record<string,string>} peta field → pesan galat
+ * Opsi dropdown B3 dinamis dari platform yang dipilih di B1
  */
-export function validateSection(section, a, { pdIds } = {}) {
-  const e = {};
-  const user = isUser(a.c1);
-  switch (section) {
-    case "A":
-      if (!Number.isInteger(a.a1_pd_id) || (pdIds && !pdIds.has(a.a1_pd_id)))
-        e.a1_pd_id = "Pilih Perangkat Daerah / unit kerja.";
-      if (!inOpts("A2", a.a2)) e.a2 = "Pilih klaster jabatan.";
-      if (!inOpts("A3", a.a3)) e.a3 = "Pilih status kepegawaian.";
-      else if (a.a3 === "lainnya" && !cleanText(a.a3_lain, LAINNYA_MAX)) e.a3_lain = "Sebutkan status kepegawaian.";
-      if (!inOpts("A4", a.a4)) e.a4 = "Pilih kelompok umur.";
-      if (!inOpts("A5", a.a5)) e.a5 = "Pilih jenis kelamin.";
-      break;
-    case "B1":
-      if (!isScale(a.b1)) e.b1 = "Pilih salah satu skala.";
-      for (const it of B2_ITEMS) if (!inOpts("B2_ANSWER", a[it.k])) e[it.k] = "Pilih jawaban.";
-      break;
-    case "B3":
-      for (const it of B3_ITEMS) if (!isScale(a[it.k])) e[it.k] = "Pilih skala.";
-      break;
-    case "C1":
-      if (!inOpts("C1", a.c1)) e.c1 = "Pilih frekuensi penggunaan.";
-      break;
-    case "C":
-      if (user) {
-        checkMulti(e, "c2", "C2", a.c2, { otherText: cleanText(a.c2_lain, LAINNYA_MAX) });
-        if (!e.c2 && !(a.c2 || []).includes(a.c2a)) e.c2a = "Pilih aplikasi yang paling sering digunakan.";
-        if (!inOpts("C3", a.c3)) e.c3 = "Pilih jenis akun.";
-        checkMulti(e, "c4", "C4", a.c4, { otherText: cleanText(a.c4_lain, LAINNYA_MAX) });
-        if (!isScale(a.c5)) e.c5 = "Pilih skala.";
-        if (!isScale(a.c6)) e.c6 = "Pilih skala.";
-      } else {
-        checkMulti(e, "c7", "C7", a.c7, { max: 3, otherText: cleanText(a.c7_lain, LAINNYA_MAX) });
-      }
-      break;
-    case "D":
-      if (user) {
-        checkMulti(e, "d1", "D1", a.d1);
-        if (!inOpts("D2", a.d2)) e.d2 = "Pilih jawaban.";
-      }
-      break;
-    case "E":
-      if (!isScale(a.e1)) e.e1 = "Pilih skala.";
-      if (!isScale(a.e2)) e.e2 = "Pilih skala.";
-      if (!inOpts("E3", a.e3)) e.e3 = "Pilih jawaban.";
-      if (!inOpts("E4", a.e4)) e.e4 = "Pilih jawaban.";
-      if (!inOpts("E5", a.e5)) e.e5 = "Pilih jawaban.";
-      break;
-    case "F":
-      checkMulti(e, "f1", "F1", a.f1, { max: 3, otherText: cleanText(a.f1_lain, LAINNYA_MAX) });
-      for (const it of F2_ITEMS) if (!isScale(a[it.k])) e[it.k] = "Pilih skala.";
-      if (!inOpts("F3", a.f3)) e.f3 = "Pilih jawaban.";
-      if (typeof a.f4 === "string" && a.f4.length > F4_MAX) e.f4 = `Maksimal ${F4_MAX} karakter.`;
-      break;
-  }
-  return e;
+export function b3Options(b1Answers = []) {
+  if (!Array.isArray(b1Answers) || b1Answers.length === 0) return [];
+  const b1Filtered = b1Answers.filter((v) => v !== "tidak_menggunakan");
+  return OPT.B1.filter((o) => b1Filtered.includes(o.v)).map((o) => ({
+    v: o.v,
+    l: o.l,
+  }));
 }
 
-export const SECTIONS = ["A", "B1", "B3", "C1", "C", "D", "E", "F"];
+/**
+ * Helper toggle checkbox multi-select dengan dukungan exclusive
+ */
+export function toggleMulti(current = [], val, exclusive = false) {
+  if (exclusive) {
+    return current.includes(val) ? [] : [val];
+  }
+  const clean = current.filter((x) => x !== "tidak_menggunakan" && x !== "tidak_ada");
+  if (clean.includes(val)) {
+    return clean.filter((x) => x !== val);
+  }
+  return [...clean, val];
+}
+
+/* ------------------------------------------------------------------ */
+/* Rumus Indeks Komposit (Lampiran 2 KAK)                              */
+/* ------------------------------------------------------------------ */
+
+const norm = (v) => {
+  const n = Number(v);
+  if (!v || isNaN(n) || n < 1 || n > 5) return null;
+  return ((n - 1) / 4) * 100;
+};
+
+export function getIndeksCategory(score) {
+  if (score === null || score === undefined || isNaN(score)) return "—";
+  if (score < 40) return "Rendah";
+  if (score < 70) return "Sedang";
+  return "Tinggi";
+}
+
+export function calculateIndices(ans = {}) {
+  if (!isKlaster12(ans)) {
+    return {
+      ikk: null,
+      ikp: null,
+      sk: null,
+      sm: null,
+      iems: null,
+      ikkCategory: "—",
+      ikpCategory: "—",
+      iemsCategory: "—",
+      klaster: getKlaster(ans),
+    };
+  }
+
+  // 1. Indeks Kualitas Konten (IKK)
+  const c3_1 = norm(ans.c3_1);
+  const c3_2 = norm(ans.c3_2);
+  const c3_3 = norm(ans.c3_3);
+  const c3_4 = norm(ans.c3_4);
+  const c3Scores = [c3_1, c3_2, c3_3, c3_4].filter((x) => x !== null);
+  const ikk = c3Scores.length === 4 ? c3Scores.reduce((a, b) => a + b, 0) / 4 : null;
+
+  // 2. Indeks Kepercayaan (IKP)
+  const ikp = norm(ans.e1);
+
+  // 3. Skor Kepuasan (SK)
+  const sk = norm(ans.e2);
+
+  // 4. Skor Manfaat (SM)
+  const sm = norm(ans.e3);
+
+  // 5. Indeks Efektivitas Media Sosial (IEMS)
+  const validComponents = [ikk, ikp, sk, sm].filter((x) => x !== null);
+  const iems = validComponents.length === 4 ? validComponents.reduce((a, b) => a + b, 0) / 4 : null;
+
+  return {
+    ikk: ikk !== null ? Math.round(ikk * 10) / 10 : null,
+    ikp: ikp !== null ? Math.round(ikp * 10) / 10 : null,
+    sk: sk !== null ? Math.round(sk * 10) / 10 : null,
+    sm: sm !== null ? Math.round(sm * 10) / 10 : null,
+    iems: iems !== null ? Math.round(iems * 10) / 10 : null,
+    ikkCategory: getIndeksCategory(ikk),
+    ikpCategory: getIndeksCategory(ikp),
+    iemsCategory: getIndeksCategory(iems),
+    klaster: getKlaster(ans),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Validasi per Seksi                                                  */
+/* ------------------------------------------------------------------ */
+
+export function validateSection(stepKey, ans = {}) {
+  const err = {};
+
+  if (stepKey === "PS") {
+    if (ans.ps !== "ya") {
+      err.ps = "Persetujuan diperlukan untuk melanjutkan survei.";
+    }
+  }
+
+  if (stepKey === "A") {
+    if (!ans.a1) err.a1 = "Pilih tempat domisili / kecamatan Anda.";
+    if (!ans.a2) err.a2 = "Pilih kelompok umur Anda.";
+    if (ans.a2 === "u17") {
+      if (!ans.a2_nikah) {
+        err.a2_nikah = "Konfirmasi status pernikahan diperlukan untuk responden di bawah 17 tahun.";
+      } else if (ans.a2_nikah === "belum") {
+        err.a2_nikah = "Mohon maaf, survei ini ditujukan untuk penduduk berusia minimal 17 tahun atau sudah/pernah menikah.";
+      }
+    }
+    if (!ans.a3) err.a3 = "Pilih jenis kelamin Anda.";
+    if (!ans.a4) err.a4 = "Pilih pekerjaan / kegiatan utama Anda.";
+    if (ans.a4 === "lainnya" && (!ans.a4_lain || !ans.a4_lain.trim())) {
+      err.a4_lain = "Sebutkan pekerjaan / kegiatan Anda.";
+    }
+  }
+
+  if (stepKey === "B") {
+    if (!ans.b1 || ans.b1.length === 0) {
+      err.b1 = "Pilih minimal satu media sosial yang Anda gunakan, atau pilih 'Saya tidak menggunakan media sosial'.";
+    }
+    if (ans.b1 && ans.b1.includes("lainnya") && (!ans.b1_lain || !ans.b1_lain.trim())) {
+      err.b1_lain = "Sebutkan media sosial lainnya.";
+    }
+
+    const tidakMedsos = ans.b1 && ans.b1.includes("tidak_menggunakan");
+    if (!tidakMedsos) {
+      if (!ans.b2) err.b2 = "Pilih status Anda terhadap akun resmi Pemkab HST / Perangkat Daerah.";
+      if (ans.b2 && ans.b2 !== "belum_pernah") {
+        if (!ans.b3) err.b3 = "Pilih platform yang paling sering Anda pakai untuk melihat informasi Pemkab HST.";
+      }
+    }
+
+    if (!ans.b4) err.b4 = "Pilih sumber informasi tentang Pemkab HST yang paling Anda percaya.";
+    if (ans.b4 === "lainnya" && (!ans.b4_lain || !ans.b4_lain.trim())) {
+      err.b4_lain = "Sebutkan sumber informasi lainnya.";
+    }
+  }
+
+  if (stepKey === "C") {
+    if (isKlaster12(ans)) {
+      if (!ans.c1) err.c1 = "Pilih frekuensi Anda melihat konten akun resmi.";
+      if (!ans.c2 || ans.c2.length === 0) {
+        err.c2 = "Pilih minimal satu jenis informasi yang paling Anda butuhkan (maksimal 3).";
+      } else if (ans.c2.length > 3) {
+        err.c2 = "Maksimal 3 jenis informasi.";
+      }
+      if (ans.c2 && ans.c2.includes("lainnya") && (!ans.c2_lain || !ans.c2_lain.trim())) {
+        err.c2_lain = "Sebutkan jenis informasi lainnya.";
+      }
+
+      C3_ITEMS.forEach((it) => {
+        if (!ans[it.k]) err[it.k] = "Beri penilaian pada skala 1 sampai 5.";
+      });
+    }
+  }
+
+  if (stepKey === "D") {
+    if (isKlaster12(ans)) {
+      if (!ans.d1) err.d1 = "Pilih frekuensi interaksi Anda.";
+      if (!ans.d2) err.d2 = "Pilih pernah atau tidak menyampaikan pertanyaan/aduan.";
+      if (ans.d2 === "pernah") {
+        if (!ans.d3) err.d3 = "Pilih status tanggapan pertanyaan/aduan Anda.";
+        if (ans.d3 && ans.d3 !== "tidak_ditanggapi") {
+          if (!ans.d4) err.d4 = "Beri penilaian kepuasan terhadap kecepatan dan kejelasan tanggapan.";
+        }
+      }
+    }
+  }
+
+  if (stepKey === "E") {
+    if (isKlaster12(ans)) {
+      if (!ans.e1) err.e1 = "Beri penilaian kepercayaan terhadap kebenaran informasi.";
+      if (!ans.e2) err.e2 = "Beri penilaian kepuasan keseluruhan terhadap media sosial Pemkab HST.";
+      if (!ans.e3) err.e3 = "Beri penilaian seberapa besar akun resmi membantu Anda.";
+      if (!ans.e4) err.e4 = "Pilih kesediaan Anda mengajak keluarga/teman.";
+    }
+  }
+
+  if (stepKey === "F") {
+    if (!ans.f1 || ans.f1.length === 0) {
+      err.f1 = "Pilih minimal satu hambatan, atau pilih 'Tidak ada hambatan'.";
+    } else if (ans.f1.length > 3) {
+      err.f1 = "Maksimal 3 hambatan.";
+    }
+    if (ans.f1 && ans.f1.includes("lainnya") && (!ans.f1_lain || !ans.f1_lain.trim())) {
+      err.f1_lain = "Sebutkan hambatan lainnya.";
+    }
+
+    if (!ans.f2 || ans.f2.length === 0) {
+      err.f2 = "Pilih minimal satu harapan perbaikan (maksimal 3).";
+    } else if (ans.f2.length > 3) {
+      err.f2 = "Maksimal 3 harapan perbaikan.";
+    }
+    if (ans.f2 && ans.f2.includes("lainnya") && (!ans.f2_lain || !ans.f2_lain.trim())) {
+      err.f2_lain = "Sebutkan harapan lainnya.";
+    }
+
+    if (ans.f3 && ans.f3.length > F3_MAX) {
+      err.f3 = `Saran maksimal ${F3_MAX} karakter.`;
+    }
+  }
+
+  return { ok: Object.keys(err).length === 0, errors: err };
+}
 
 /**
- * Validasi lengkap + normalisasi menjadi baris tabel `responses`.
- * Field di luar alur (mis. C2–C6 untuk non-pengguna) dipaksa null.
+ * Membangun objek baris database yang tervalidasi dan ternormalisasi.
  */
-export function buildResponseRow(a, { pdIds } = {}) {
-  const errors = {};
-  for (const s of SECTIONS) Object.assign(errors, validateSection(s, a, { pdIds }));
-  if (Object.keys(errors).length) return { errors };
-
-  const user = isUser(a.c1);
-  const multi = (arr) => (Array.isArray(arr) ? [...arr] : null);
-  const other = (arr, txt) => (arr?.includes("lainnya") ? cleanText(txt, LAINNYA_MAX) : null);
+export function buildResponseRow(ans = {}) {
+  const klaster = getKlaster(ans);
+  const ind = calculateIndices(ans);
 
   const row = {
-    a1_pd_id: a.a1_pd_id,
-    a2: a.a2,
-    a3: a.a3,
-    a3_lain: a.a3 === "lainnya" ? cleanText(a.a3_lain, LAINNYA_MAX) : null,
-    a4: a.a4,
-    a5: a.a5,
-    b1: a.b1,
-    b2_1: a.b2_1, b2_2: a.b2_2, b2_3: a.b2_3, b2_4: a.b2_4,
-    b3_1: a.b3_1, b3_2: a.b3_2, b3_3: a.b3_3, b3_4: a.b3_4,
-    c1: a.c1,
-    c2: user ? multi(a.c2) : null,
-    c2_lain: user ? other(a.c2, a.c2_lain) : null,
-    c2a: user ? a.c2a : null,
-    c3: user ? a.c3 : null,
-    c4: user ? multi(a.c4) : null,
-    c4_lain: user ? other(a.c4, a.c4_lain) : null,
-    c5: user ? a.c5 : null,
-    c6: user ? a.c6 : null,
-    c7: user ? null : multi(a.c7),
-    c7_lain: user ? null : other(a.c7, a.c7_lain),
-    d1: user ? multi(a.d1) : null,
-    d2: user ? a.d2 : null,
-    e1: a.e1, e2: a.e2, e3: a.e3, e4: a.e4, e5: a.e5,
-    f1: multi(a.f1),
-    f1_lain: other(a.f1, a.f1_lain),
-    f2_1: a.f2_1, f2_2: a.f2_2, f2_3: a.f2_3, f2_4: a.f2_4,
-    f3: a.f3,
-    f4: cleanText(a.f4, F4_MAX) || null,
+    a1: ans.a1 || null,
+    a1_dalam_hst: ans.a1 ? ans.a1 !== "luar_hst" : null,
+    a2: ans.a2 || null,
+    a2_nikah: ans.a2 === "u17" ? (ans.a2_nikah || null) : null,
+    a3: ans.a3 || null,
+    a4: ans.a4 || null,
+    a4_lain: ans.a4 === "lainnya" ? (ans.a4_lain || null) : null,
+    b1: Array.isArray(ans.b1) ? ans.b1 : [],
+    b1_lain: ans.b1?.includes("lainnya") ? (ans.b1_lain || null) : null,
+    b2: ans.b2 || null,
+    b3: ans.b3 || null,
+    b4: ans.b4 || null,
+    b4_lain: ans.b4 === "lainnya" ? (ans.b4_lain || null) : null,
+    c1: isKlaster12(ans) ? (ans.c1 || null) : null,
+    c2: isKlaster12(ans) && Array.isArray(ans.c2) ? ans.c2 : [],
+    c2_lain: ans.c2?.includes("lainnya") ? (ans.c2_lain || null) : null,
+    c3_1: isKlaster12(ans) && ans.c3_1 ? Number(ans.c3_1) : null,
+    c3_2: isKlaster12(ans) && ans.c3_2 ? Number(ans.c3_2) : null,
+    c3_3: isKlaster12(ans) && ans.c3_3 ? Number(ans.c3_3) : null,
+    c3_4: isKlaster12(ans) && ans.c3_4 ? Number(ans.c3_4) : null,
+    d1: isKlaster12(ans) ? (ans.d1 || null) : null,
+    d2: isKlaster12(ans) ? (ans.d2 || null) : null,
+    d3: ans.d2 === "pernah" ? (ans.d3 || null) : null,
+    d4: ans.d3 && ans.d3 !== "tidak_ditanggapi" && ans.d4 ? Number(ans.d4) : null,
+    e1: isKlaster12(ans) && ans.e1 ? Number(ans.e1) : null,
+    e2: isKlaster12(ans) && ans.e2 ? Number(ans.e2) : null,
+    e3: isKlaster12(ans) && ans.e3 ? Number(ans.e3) : null,
+    e4: isKlaster12(ans) ? (ans.e4 || null) : null,
+    f1: Array.isArray(ans.f1) ? ans.f1 : [],
+    f1_lain: ans.f1?.includes("lainnya") ? (ans.f1_lain || null) : null,
+    f2: Array.isArray(ans.f2) ? ans.f2 : [],
+    f2_lain: ans.f2?.includes("lainnya") ? (ans.f2_lain || null) : null,
+    f3: ans.f3 ? ans.f3.trim().slice(0, F3_MAX) : null,
+    klaster,
+    skor_ikk: ind.ikk,
+    skor_ikp: ind.ikp,
+    skor_sk: ind.sk,
+    skor_sm: ind.sm,
+    skor_iems: ind.iems,
   };
 
-  // Indikasi pola jawaban seragam (straight-lining) pada seluruh butir Likert ganda.
-  const likert = [...B3_ITEMS, ...F2_ITEMS].map((it) => a[it.k]);
-  row.flag_straightline = likert.every((v) => v === likert[0]);
-
-  return { row };
-}
-
-/* ------------------------------------------------------------------ */
-/* Indeks komposit — Lampiran 2, Tabel 20                              */
-/* ------------------------------------------------------------------ */
-
-const norm = (x) => ((x - 1) / 4) * 100;
-const mean = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
-const E3_SCORE = { terpusat: 100, tersebar: 50, fisik: 0 }; // "tidak_tahu" dikeluarkan
-
-export function computeIndices(r) {
-  const ip = (B2_ITEMS.filter((it) => r[it.k] === it.key).length / 4) * 100;
-  const pd = isScale(r.b1) ? norm(r.b1) : null;
-  const is = mean(["b3_1", "b3_3", "b3_4"].filter((k) => isScale(r[k])).map((k) => norm(r[k])));
-  const ila = pd != null && is != null ? (pd + ip + is) / 3 : null;
-  const ikidParts = [];
-  if (isScale(r.e1)) ikidParts.push(norm(r.e1));
-  if (isScale(r.e2)) ikidParts.push(norm(r.e2));
-  if (r.e3 in E3_SCORE) ikidParts.push(E3_SCORE[r.e3]);
-  const ikid = mean(ikidParts);
-  return { ip, pd, is, ila, ikid };
-}
-
-/** Kategori usulan: < 40 rendah; 40–69 sedang; ≥ 70 tinggi. */
-export function indexCategory(v) {
-  if (v == null || Number.isNaN(v)) return null;
-  if (v < 40) return "Rendah";
-  if (v < 70) return "Sedang";
-  return "Tinggi";
+  return { row, errors: null };
 }

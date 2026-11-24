@@ -45,8 +45,8 @@ Sistem ini menerjemahkan secara presisi seluruh butir instrumen dan ketentuan da
 
 ### 2. 📊 Dashboard Analitik Eksekutif Satu Layar (`/dashboard`)
 - **Navigasi Sidebar Terstruktur**: Akses cepat ke seluruh modul pemantauan tanpa scroll berlebih dengan sistem *paginated pane*:
-  - **Resume Eksekutif**: Ringkasan KPI makro, skor komposit ILA & IKID, target capaian, dan *radar alerts*.
-  - **Literasi & Sikap ASN**: Pengukuran Indeks Literasi AI (ILA), Indeks Sikap (IS), serta pemetaan tingkat pengetahuan faktual.
+  - **Resume Eksekutif**: Ringkasan KPI makro, skor komposit literasi & kesiapan, target capaian, dan *radar alerts*.
+  - **Literasi & Sikap ASN**: Pengukuran Indeks Literasi AI, Indeks Sikap (IS), serta pemetaan tingkat pengetahuan faktual.
   - **Pemanfaatan & Profil Alat**: Proporsi pengguna rutin, sebaran aplikasi dominan (ChatGPT, Gemini, Copilot, Canva, dll.), serta kasus penggunaan dinas.
   - **Keamanan & Risiko Informasi**: Deteksi dini kebocoran data sensitif (I-09), kepatuhan verifikasi hasil AI (I-10), dan matriks persepsi risiko dinas.
   - **Kesiapan & Hambatan**: Kualitas jaringan internet kantor, ketersediaan perangkat PC/laptop dinas, dan kebutuhan pelatihan kepegawaian.
@@ -114,12 +114,12 @@ Aplikasi menghitung dan memvisualisasikan seluruh 16 indikator resmi sesuai doku
 | **I-05** | Proporsi Akun Berbayar | Responden C3 yang memakai akun berbayar mandiri atau dinas | &lt; 15% |
 | **I-06** | Indeks Pengetahuan AI (IP) | Nilai rata-rata tes pemahaman faktual AI (Seksi B2) skala 0–100 | &gt; 65 |
 | **I-07** | Indeks Sikap terhadap AI (IS) | Sikap positif & kehati-hatian ASN (Seksi B3) skala 0–100 | &gt; 70 |
-| **I-08** | **Indeks Literasi AI (ILA)** | **Skor Komposit: (IP + IS + PD) / 3 skala 0–100** | **&gt; 65** |
+| **I-08** | **Indeks Literasi AI** | **Skor Komposit: (IP + IS + PD) / 3 skala 0–100** | **&gt; 65** |
 | **I-09** | **Risiko Data Sensitif** | **% ASN pernah memasukkan data rahasia/pribadi warga (D1)** | **&lt; 10% (Kritis)** |
 | **I-10** | Kepatuhan Verifikasi | % ASN yang selalu/sering memeriksa kebenaran hasil AI (D2) | &gt; 80% |
 | **I-11** | Kesadaran Pedoman Pemda | % ASN yang mengetahui adanya pedoman/edaran AI Pemkab (E4) | monitoring |
 | **I-12** | Tingkat Keikutsertaan Pelatihan | % ASN yang pernah mengikuti pelatihan/bimtek AI resmi (E5) | gap analisis |
-| **I-13** | **Indeks Kesiapan (IKID)** | **Kesiapan konektivitas internet, PC dinas, & tata kelola data** | **&gt; 60** |
+| **I-13** | **Indeks Kesiapan Infrastruktur & Data** | **Kesiapan konektivitas internet, PC dinas, & tata kelola data** | **&gt; 60** |
 | **I-14** | Hambatan Utama Adopsi | Ranking hambatan terbesar yang dihadapi ASN di lapangan (F1) | prioritas |
 | **I-15** | Persepsi Risiko Terbesar | Kekhawatiran kebocoran data, halusinasi informasi, dan plagiasi (F2)| mitigasi |
 | **I-16** | Kesediaan Mengikuti Bimtek | % ASN yang bersedia mengikuti pelatihan AI lanjutan (F3) | &gt; 75% |
@@ -204,7 +204,7 @@ surveiaihst/
 │   │   ├── layout.js         # Root layout aplikasi
 │   │   └── page.js           # Beranda landing page publik
 │   ├── components/           # Komponen UI (Logo, badges, dll.)
-│   ├── lib/                  # Logika bisnis, kalkulator skor ILA/IKID, master data, Supabase client
+│   ├── lib/                  # Logika bisnis, kalkulator skor indeks, master data, Supabase client
 │   └── proxy.js              # Middleware proteksi rute dashboard
 └── supabase/                 # Skrip SQL DDL schema, views, seed, & permissions
 ```

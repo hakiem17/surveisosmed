@@ -5,58 +5,75 @@ import { PERIODE } from "@/lib/survey";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import s from "./page.module.css";
+import fs from "fs";
+import path from "path";
 
 export const instant = false;
 
 async function getStats() {
-  if (!isSupabaseConfigured()) return null;
-  try {
-    const { data, error } = await publicClient().rpc("public_stats", { p_periode: PERIODE });
-    if (error) return null;
-    return data;
-  } catch {
-    return null;
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await publicClient().rpc("public_stats", { p_periode: PERIODE });
+      if (!error && data) return data;
+    } catch {}
   }
+
+  // Fallback membaca .local_responses.json
+  try {
+    const p = path.join(process.cwd(), ".local_responses.json");
+    if (fs.existsSync(p)) {
+      const arr = JSON.parse(fs.readFileSync(p, "utf8"));
+      if (Array.isArray(arr)) {
+        const wilSet = new Set(arr.map((x) => x.a1).filter(Boolean));
+        return {
+          responden: arr.length,
+          wilayah: wilSet.size,
+        };
+      }
+    }
+  } catch {}
+
+  return null;
 }
 
 const SECTIONS = [
-  { k: "A", t: "Identitas Responden", d: "Perangkat Daerah, klaster jabatan, status, umur" },
-  { k: "B", t: "Literasi & Sikap", d: "Pemahaman, pengetahuan dasar, dan sikap terhadap AI" },
-  { k: "C", t: "Pemanfaatan AI", d: "Frekuensi, aplikasi, dan tugas dinas yang dibantu AI" },
-  { k: "D", t: "Keamanan Informasi", d: "Jenis data yang dimasukkan dan verifikasi hasil" },
-  { k: "E", t: "Kesiapan", d: "Internet, perangkat, pengelolaan data, pedoman, pelatihan" },
-  { k: "F", t: "Hambatan & Harapan", d: "Hambatan, persepsi risiko, dan kesediaan Bimtek" },
+  { k: "A", t: "Identitas Responden", d: "Domisili kecamatan, kelompok umur, jenis kelamin, dan pekerjaan" },
+  { k: "B", t: "Penggunaan Medsos", d: "Platform aktif, keterpaparan akun resmi, dan sumber paling dipercaya" },
+  { k: "C", t: "Kualitas Konten", d: "Kesesuaian info, kejelasan bahasa, kecepatan, dan daya tarik visual (IKK)" },
+  { k: "D", t: "Interaksi & Ketanggapan", d: "Frekuensi interaksi serta penanganan pertanyaan dan aduan warga" },
+  { k: "E", t: "Kepercayaan & Manfaat", d: "Indeks Kepercayaan (IKP), kepuasan, kemanfaatan, dan rekomendasi" },
+  { k: "F", t: "Hambatan & Harapan", d: "Kendala akses informasi, prioritas perbaikan medsos, dan saran terbuka" },
 ];
 
 const GOALS = [
-  { i: "◎", t: "Literasi AI", d: "Mengukur pemahaman, pengetahuan, dan sikap pegawai melalui Indeks Literasi AI." },
-  { i: "◇", t: "Pola Pemanfaatan", d: "Memetakan tingkat, intensitas, dan kasus penggunaan AI untuk tugas kedinasan." },
-  { i: "⬡", t: "Keamanan Informasi", d: "Mengidentifikasi praktik terkait jenis data yang dimasukkan dan verifikasi hasil." },
-  { i: "▣", t: "Kesiapan Infrastruktur", d: "Mengukur kesiapan internet, perangkat, dan data melalui Indeks Kesiapan (IKID)." },
-  { i: "△", t: "Hambatan Adopsi", d: "Mengenali hambatan teknis, regulasi, dan sumber daya manusia." },
-  { i: "✦", t: "Kebutuhan Pegawai", d: "Menghimpun masukan sebagai dasar pedoman dan program Bimbingan Teknis." },
+  { i: "◎", t: "Keterpaparan Akun Resmi", d: "Mengukur proporsi masyarakat yang terpapar dan mengikuti akun resmi Pemkab HST." },
+  { i: "◇", t: "Pemetaan Platform Utama", d: "Mengidentifikasi platform yang paling efektif dan sumber informasi yang paling dipercaya." },
+  { i: "⬡", t: "Kualitas Konten (IKK)", d: "Mengukur kesesuaian, kejelasan, aktualitas, dan daya tarik materi informasi daerah." },
+  { i: "▣", t: "Ketanggapan Aduan & Pertanyaan", d: "Mengevaluasi kecepatan respon dan tingkat penuntasan pesan aduan dari masyarakat." },
+  { i: "△", t: "Indeks Efektivitas Medsos (IEMS)", d: "Mengukur skor komposit efektivitas komunikasi publik pemerintah daerah skala 0–100." },
+  { i: "✦", t: "Penyusunan Kebijakan & SOP", d: "Menyediakan data dasar faktual bagi penyusunan pedoman pengelolaan media sosial Pemkab HST." },
 ];
 
 const FAQ = [
   {
-    q: "Apakah saya tetap perlu mengisi jika belum pernah menggunakan AI?",
-    a: "Ya. Jawaban Anda sama pentingnya. Kuesioner akan otomatis menyesuaikan pertanyaan, sehingga Anda tidak akan ditanya hal yang tidak relevan.",
+    q: "Apakah saya tetap perlu mengisi jika belum pernah melihat akun medsos Pemkab HST?",
+    a: "Ya, jawaban Anda sangat penting! Kuesioner ini dilengkapi alur percabangan (skip logic) otomatis sehingga pertanyaan akan langsung disesuaikan dengan pengalaman Anda.",
   },
   {
     q: "Apakah jawaban saya bisa dilacak ke diri saya?",
-    a: "Tidak. Survei ini tidak menanyakan nama, NIP, NIK, atau kontak. Hasil hanya dipublikasikan dalam bentuk agregat, dan sel tabel dengan kurang dari 5 responden disamarkan.",
+    a: "Tidak sama sekali. Survei ini 100% anonim, tidak menanyakan nama, NIK, nomor HP, maupun nama akun media sosial pribadi Anda. Hasil hanya disajikan dalam bentuk agregat statistik.",
   },
   {
-    q: "Apakah jawaban memengaruhi penilaian kinerja?",
-    a: "Tidak sama sekali. Data digunakan semata-mata untuk keperluan statistik dan penyusunan kebijakan pemanfaatan AI yang aman.",
+    q: "Siapa saja yang boleh menjadi responden survei ini?",
+    a: "Seluruh masyarakat umum yang bertempat tinggal di Kabupaten Hulu Sungai Tengah (11 kecamatan) maupun masyarakat di luar HST, berusia minimal 17 tahun atau sudah/pernah menikah.",
   },
   {
-    q: "Bagaimana jika koneksi terputus saat mengisi?",
-    a: "Jawaban tersimpan otomatis di perangkat Anda. Buka kembali tautan survei pada perangkat yang sama untuk melanjutkan.",
+    q: "Bagaimana jika koneksi internet terputus saat sedang mengisi?",
+    a: "Draf jawaban tersimpan otomatis di perangkat Anda. Cukup buka kembali tautan survei pada perangkat dan peramban yang sama untuk melanjutkan.",
   },
   {
-    q: "Siapa saja yang boleh mengisi?",
-    a: "Seluruh pegawai aktif di lingkungan Pemkab HST: PNS, PPPK, PPPK paruh waktu, serta tenaga non-ASN (honorer/kontrak, harian lepas, tenaga ahli, alih daya). Cukup satu kali per orang.",
+    q: "Apa saja akun media sosial yang dievaluasi dalam survei ini?",
+    a: "Seluruh akun resmi Pemkab Hulu Sungai Tengah serta Perangkat Daerah (dinas, badan, kecamatan) pada platform Facebook, Instagram, TikTok, YouTube, dan Saluran WhatsApp.",
   },
 ];
 
@@ -70,10 +87,10 @@ export default async function Home() {
     <>
       <header className={s.nav}>
         <div className={`container ${s.navInner}`}>
-          <Link href="/" className={s.brand} aria-label="Beranda Survei AI HST">
+          <Link href="/" className={s.brand} aria-label="Beranda Survei Medsos HST">
             <Logo />
             <span>
-              <strong>Survei AI</strong>
+              <strong>Survei Medsos</strong>
               <small>Pemkab HST 2026</small>
             </span>
           </Link>
@@ -100,12 +117,10 @@ export default async function Home() {
         <section className={`container ${s.hero}`}>
           <div className={s.heroCopy}>
             <h1 className={`${s.h1} fade-up`}>
-              Membangun <span className="grad-text">pemanfaatan AI</span> yang aman dan bermanfaat bagi
-              Pemkab Hulu Sungai Tengah
+              Membangun <span className="grad-text">komunikasi publik</span> yang terbuka, efektif, dan terpercaya
             </h1>
             <p className={`${s.lead} fade-up delay-2`}>
-              Survei Pemanfaatan Artificial Intelligence Tahun 2026 oleh Diskominfo SP. Suara Anda menjadi data dasar
-              penyusunan pedoman, program Bimtek, dan arah platform AI internal pemerintah daerah.
+              Survei Efektivitas Pemanfaatan Media Sosial sebagai Sarana Komunikasi Publik Tahun 2026 oleh Diskominfo SP Kabupaten Hulu Sungai Tengah. Aspirasi Anda menjadi data dasar penyusunan strategi konten, SOP ketanggapan aduan, dan standar layanan komunikasi publik pemerintah daerah.
             </p>
             <div className={`row gap-2 ${s.ctaRow} fade-up delay-3`}>
               <Link href="/survei" className="btn btn-primary btn-lg" id="hero-start">
@@ -137,7 +152,7 @@ export default async function Home() {
                 <p className="xs faint">PARTISIPASI SAAT INI</p>
                 <p className={s.bigNum}>{stats ? fmt(stats.responden) : "—"}</p>
                 <p className="small muted">
-                  responden{stats ? ` dari ${fmt(stats.perangkat_daerah)} Perangkat Daerah` : ""}
+                  responden{stats ? ` dari ${fmt(stats.wilayah || 11)} wilayah kecamatan` : ""}
                 </p>
               </div>
               <span className="badge accent">Live</span>
@@ -160,10 +175,9 @@ export default async function Home() {
         <section id="tujuan" className={`container ${s.section}`}>
           <div className={s.sectionHead}>
             <span className="badge accent">Tujuan Survei</span>
-            <h2>Data dasar untuk kebijakan berbasis bukti</h2>
+            <h2>Data dasar komunikasi publik berbasis bukti</h2>
             <p className="muted">
-              Belum ada data terukur mengenai literasi, praktik, dan kesiapan pemanfaatan AI di lingkungan Pemkab HST.
-              Survei ini menghasilkan 16 indikator statistik sektoral sebagai landasan faktual.
+              Menyediakan data baseline yang terukur dan dapat dipertanggungjawabkan mengenai efektivitas media sosial pemerintah daerah dari sudut pandang masyarakat sebagai penerima informasi.
             </p>
           </div>
           <div className={s.goalGrid}>
@@ -183,14 +197,14 @@ export default async function Home() {
         <section id="alur" className={`container ${s.section}`}>
           <div className={s.sectionHead}>
             <span className="badge">Alur Pengisian</span>
-            <h2>Empat langkah sederhana</h2>
+            <h2>Empat langkah mudah</h2>
           </div>
           <ol className={s.steps}>
             {[
-              ["Persetujuan", "Baca penjelasan singkat dan nyatakan kesediaan secara sukarela."],
-              ["Identitas umum", "Pilih Perangkat Daerah dan karakteristik — tanpa nama atau NIP."],
-              ["Isi kuesioner", "Pertanyaan otomatis menyesuaikan pengalaman Anda dengan AI."],
-              ["Selesai", "Kirim jawaban. Terima kasih atas kontribusi Anda!"],
+              ["Persetujuan", "Baca penjelasan singkat dan nyatakan kesediaan berpartisipasi sukarela."],
+              ["Identitas umum", "Pilih domisili kecamatan dan karakteristik usia serta pekerjaan."],
+              ["Isi kuesioner", "Pertanyaan otomatis menyesuaikan pengalaman Anda terhadap akun medsos Pemkab HST."],
+              ["Selesai", "Kirim kuesioner. Terima kasih banyak atas kontribusi Anda!"],
             ].map(([t, d], i) => (
               <li key={t} className={s.step}>
                 <span className={s.stepNum}>{String(i + 1).padStart(2, "0")}</span>
@@ -206,19 +220,18 @@ export default async function Home() {
           <div className={`card ${s.privacy}`}>
             <div>
               <span className="badge">Kerahasiaan Terjamin</span>
-              <h2>Jawaban Anda aman dan tidak berkaitan dengan penilaian kinerja</h2>
+              <h2>Jawaban Anda aman dan dilindungi undang-undang</h2>
               <p className="muted">
-                Dijamin sesuai Undang-Undang Nomor 16 Tahun 1997 tentang Statistik dan Undang-Undang Nomor 27 Tahun 2022
-                tentang Pelindungan Data Pribadi. Data hanya dipakai untuk keperluan statistik.
+                Dijamin sesuai Undang-Undang Nomor 16 Tahun 1997 tentang Statistik dan Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi. Data hanya dipakai untuk analisis statistik.
               </p>
             </div>
             <ul className={s.checks}>
-              <li>Telah memperoleh Rekomendasi BPS (No: V-26.6307.002, Terbit: 21 Oktober 2026)</li>
-              <li>Tidak menanyakan nama, NIP, NIK, atau kontak pribadi</li>
-              <li>Hanya hasil agregat yang dipublikasikan</li>
-              <li>Sel tabel &lt; 5 responden disamarkan atau digabung</li>
-              <li>Data individual hanya diakses tim pengolah</li>
-              <li>Mohon tidak menuliskan data pribadi pada isian terbuka</li>
+              <li>Diselenggarakan secara resmi oleh Diskominfo SP Kabupaten Hulu Sungai Tengah</li>
+              <li>100% anonim: tidak meminta nama, NIK, nomor HP, atau nama akun pribadi</li>
+              <li>Hanya hasil agregat yang dipublikasikan dalam laporan dan dashboard</li>
+              <li>Sel tabel &lt; 5 responden disamarkan atau digabung untuk menjaga privasi</li>
+              <li>Data mentah individual hanya dapat diakses oleh tim pengolah data resmi</li>
+              <li>Tersedia tombol daftar akun resmi untuk memverifikasi akun dinas Pemkab HST</li>
             </ul>
           </div>
         </section>
@@ -242,10 +255,10 @@ export default async function Home() {
         {/* CTA */}
         <section className={`container ${s.section}`}>
           <div className={s.cta}>
-            <h2>Siap berkontribusi?</h2>
-            <p>Cukup 5–7 menit. Bagikan juga tautan ini kepada rekan kerja Anda.</p>
+            <h2>Suara Anda menentukan kualitas komunikasi publik kita</h2>
+            <p>Hanya membutuhkan waktu 5–7 menit. Bagikan juga tautan ini kepada keluarga, kerabat, dan warga lainnya.</p>
             <Link href="/survei" className="btn btn-primary btn-lg" id="cta-start">
-              Mulai Sekarang <span className="arrow">→</span>
+              Mulai Isi Survei Sekarang <span className="arrow">→</span>
             </Link>
           </div>
         </section>
@@ -257,10 +270,10 @@ export default async function Home() {
             <Logo size={30} />
             <div>
               <strong>Dinas Komunikasi, Informatika, Statistik dan Persandian</strong>
-              <p className="small faint">Kabupaten Hulu Sungai Tengah · Jalan Perintis Kemerdekaan</p>
+              <p className="small faint">Kabupaten Hulu Sungai Tengah · Jalan Perintis Kemerdekaan, Desa Benawa Tengah</p>
             </div>
           </div>
-          <p className="small faint">Statistik Sektoral · Satu Data HST · Rekomendasi BPS: V-26.6307.002 · © {PERIODE}</p>
+          <p className="small faint">Statistik Sektoral · Satu Data HST · Bidang Data dan Statistik · © {PERIODE}</p>
         </div>
       </footer>
     </>

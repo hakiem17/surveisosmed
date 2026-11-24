@@ -12,7 +12,7 @@ Dokumen ini berisi panduan teknis langkah demi langkah untuk menyiapkan database
    - Indeks performa (B-tree & GIN untuk pencarian array `c2`, `c4`, `d1`, `f1`)
    - Triggers audit otomatis untuk kepatuhan UU PDP & KAK N.3
    - View analitik otomatis:
-     - `v_responses_flat`: Data responden lengkap dengan skor indeks komposit ILA, IKID, IP, IS, dan deteksi data sensitif.
+     - `v_responses_flat`: Data responden lengkap dengan skor indeks komposit Literasi AI, Kesiapan Infrastruktur & Data, IP, IS, dan deteksi data sensitif.
      - `v_opd_participation`: Monitoring progres keterisian responden per Perangkat Daerah vs target pegawai.
      - `v_indicator_summary`: Matriks nilai otomatis 16 Indikator KAK (I-01 s/d I-16).
    - Stored Procedure / RPC (`public_stats`, `register_admin_by_email`, `is_admin`)

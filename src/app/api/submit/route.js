@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured, serviceClient } from "@/lib/supabase";
 import { buildResponseRow, FAST_THRESHOLD_SEC, PERIODE } from "@/lib/survey";
-import { DEFAULT_PERANGKAT_DAERAH, getLocalPerangkatDaerah } from "@/lib/master-data";
 import fs from "fs";
 import path from "path";
 
@@ -16,7 +15,9 @@ function saveLocalDemoResponse(row) {
     if (fs.existsSync(LOCAL_STORE_PATH)) {
       list = JSON.parse(fs.readFileSync(LOCAL_STORE_PATH, "utf8"));
     }
-    const idx = list.findIndex((item) => item.device_id === row.device_id && item.periode === row.periode);
+    const idx = list.findIndex(
+      (item) => item.device_id === row.device_id && item.periode === row.periode && row.device_id !== "anonymous"
+    );
     if (idx >= 0) {
       return { conflict: true };
     }
@@ -32,14 +33,11 @@ function saveLocalDemoResponse(row) {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { consent, device_id, started_at, answers = {} } = body;
+    const device_id = body.device_id || `dev-${Date.now()}`;
+    const rawAnswers = body.answers || body;
 
-    if (!device_id || typeof device_id !== "string" || device_id.length < 10) {
-      return NextResponse.json({ message: "Identitas sesi tidak valid." }, { status: 400 });
-    }
-
-    // Kasus 1: Responden menolak berpartisipasi (PS = Tidak bersedia)
-    if (consent === false) {
+    // Catat jika ada penolakan (consent = false)
+    if (body.consent === false || rawAnswers.ps === "tidak") {
       if (isSupabaseConfigured()) {
         try {
           const supabase = serviceClient();
@@ -57,38 +55,21 @@ export async function POST(request) {
       return NextResponse.json({ ok: true, message: "Penolakan telah dicatat." });
     }
 
-    // Kasus 2: Responden bersedia & mengisi kuesioner
-    // Kumpulkan ID PD yang valid (dari database jika ada, atau fallback)
-    const validPdIds = new Set(getLocalPerangkatDaerah().map((pd) => pd.id));
+    // Bangun baris data
+    const { row } = buildResponseRow(rawAnswers);
 
-    const { row, errors } = buildResponseRow(answers, { pdIds: validPdIds });
-    if (errors) {
-      return NextResponse.json({ message: "Terdapat isian yang belum lengkap atau tidak valid.", errors }, { status: 422 });
-    }
-
-    // Hitung durasi pengisian dan deteksi abnormalitas waktu (KAK N.1 < 2 menit)
-    let durationSec = null;
-    let flagFast = false;
-    let startedAtIso = null;
-
-    if (started_at) {
-      const startDate = new Date(started_at);
-      if (!Number.isNaN(startDate.getTime())) {
-        startedAtIso = startDate.toISOString();
-        const diffMs = Date.now() - startDate.getTime();
-        if (diffMs > 0) {
-          durationSec = Math.round(diffMs / 1000);
-          flagFast = durationSec < FAST_THRESHOLD_SEC;
-        }
-      }
-    }
+    const durationSec =
+      typeof body.duration_sec === "number"
+        ? body.duration_sec
+        : body.started_at
+        ? Math.max(1, Math.round((Date.now() - new Date(body.started_at).getTime()) / 1000))
+        : 90;
 
     row.periode = PERIODE;
     row.device_id = device_id;
     row.consent = true;
-    row.started_at = startedAtIso;
     row.duration_sec = durationSec;
-    row.flag_fast = flagFast;
+    row.flag_fast = durationSec < FAST_THRESHOLD_SEC;
 
     if (isSupabaseConfigured()) {
       try {
@@ -96,14 +77,14 @@ export async function POST(request) {
         const { error } = await supabase.from("responses").insert(row);
         if (error) {
           if (error.code === "23505") {
-            return NextResponse.json({ message: "Anda sudah pernah mengisi survei ini pada perangkat ini." }, { status: 409 });
+            return NextResponse.json(
+              { message: "Anda sudah pernah mengisi survei ini pada perangkat ini." },
+              { status: 409 }
+            );
           }
           console.error("Supabase insert error:", error.message);
           return NextResponse.json(
-            {
-              message: "Gagal menyimpan ke database Supabase.",
-              error: error.message,
-            },
+            { message: "Gagal menyimpan ke database Supabase.", error: error.message },
             { status: 500 }
           );
         }
@@ -111,28 +92,25 @@ export async function POST(request) {
       } catch (dbErr) {
         console.error("Supabase client connection error:", dbErr.message);
         return NextResponse.json(
-          {
-            message: "Gagal menghubungkan ke database Supabase.",
-            error: dbErr.message,
-          },
+          { message: "Gagal menghubungkan ke database Supabase.", error: dbErr.message },
           { status: 500 }
         );
       }
     }
 
-    // Fallback mode demo lokal
+    // Fallback mode penyimpanan lokal
     const localResult = saveLocalDemoResponse(row);
     if (localResult.conflict) {
-      return NextResponse.json({ message: "Anda sudah pernah mengisi survei ini pada perangkat ini." }, { status: 409 });
+      return NextResponse.json(
+        { message: "Anda sudah pernah mengisi survei ini pada perangkat ini." },
+        { status: 409 }
+      );
     }
     return NextResponse.json({ ok: true, demo: true });
   } catch (err) {
     console.error("API submit error:", err);
     return NextResponse.json(
-      {
-        message: "Terjadi kesalahan pada server.",
-        error: err.message,
-      },
+      { message: "Terjadi kesalahan pada server.", error: err.message },
       { status: 500 }
     );
   }

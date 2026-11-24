@@ -9,11 +9,11 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata = {
   title: {
-    default: "Survei Pemanfaatan AI — Pemkab Hulu Sungai Tengah 2026",
-    template: "%s · Survei AI Pemkab HST 2026",
+    default: "Survei Efektivitas Media Sosial — Pemkab Hulu Sungai Tengah 2026",
+    template: "%s · Survei Medsos Pemkab HST 2026",
   },
   description:
-    "Survei Pemanfaatan Artificial Intelligence bagi seluruh pegawai Pemerintah Kabupaten Hulu Sungai Tengah Tahun 2026, diselenggarakan Diskominfo SP. Anonim, 5–7 menit.",
+    "Survei Efektivitas Pemanfaatan Media Sosial sebagai Sarana Komunikasi Publik Pemerintah Kabupaten Hulu Sungai Tengah Tahun 2026, diselenggarakan Diskominfo SP Kab. HST. Anonim, 5–7 menit.",
 };
 
 export const viewport = {
@@ -29,7 +29,7 @@ export default function RootLayout({ children }) {
             __html: `
               (function() {
                 try {
-                  var saved = localStorage.getItem('surveiai-theme');
+                  var saved = localStorage.getItem('surveimedsos-theme');
                   var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
                   var theme = saved || (prefersLight ? 'light' : 'dark');
                   document.documentElement.setAttribute('data-theme', theme);

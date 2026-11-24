@@ -4,85 +4,62 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { computeIndices, indexCategory, labelOf, OPT } from "@/lib/survey";
+import { OPT, getIndeksCategory } from "@/lib/survey";
 import s from "./dashboard.module.css";
-
-const SENSITIVE_D1_KEYS = ["pribadi", "keuangan_rahasia", "kode_sandi"];
 
 const MENU_ITEMS = [
   { id: "resume", label: "Resume Semua Indikator", icon: "📑", desc: "Ringkasan pilar I-01 s/d I-16" },
-  { id: "resume_pd", label: "Resume Perangkat Daerah", icon: "🏛️", desc: "Statistik pengisian per OPD" },
-  { id: "overview", label: "Ringkasan Eksekutif", icon: "📊", desc: "KPI utama, ILA, IKID & status" },
-  { id: "adoption", label: "Pola & Aplikasi AI", icon: "🤖", desc: "Aplikasi, akun & use cases" },
-  { id: "security", label: "Keamanan & Risiko", icon: "🛡️", desc: "Data sensitif, verifikasi & risiko" },
-  { id: "infrastructure", label: "Kesiapan & Hambatan", icon: "⚡", desc: "Internet, perangkat & kendala" },
-  { id: "indicators", label: "16 Indikator KAK", icon: "📋", desc: "Matriks resmi Tabel 10" },
-  { id: "responses", label: "Data Mikro Responden", icon: "👥", desc: "Tabel respons dengan paging" },
-  { id: "master_pd", label: "Master Perangkat Daerah", icon: "🏢", desc: "Kelola 39 OPD & instansi" },
+  { id: "resume_wilayah", label: "Resume Wilayah / Kecamatan", icon: "🗺️", desc: "Statistik per kecamatan & domisili" },
+  { id: "overview", label: "Ringkasan Eksekutif", icon: "📊", desc: "KPI utama, IEMS, IKK, IKP & kepuasan" },
+  { id: "platform", label: "Platform & Sumber Info", icon: "📱", desc: "Platform aktif, utama & kepercayaan" },
+  { id: "content", label: "Kualitas & Relevansi Konten", icon: "✨", desc: "IKK, jenis info & frekuensi lihat" },
+  { id: "interaction", label: "Interaksi & Ketanggapan", icon: "💬", desc: "Like/share, aduan & kepuasan" },
+  { id: "indicators", label: "16 Indikator KAK", icon: "📋", desc: "Matriks resmi Tabel 10 I-01 s/d I-16" },
+  { id: "responses", label: "Data Mikro Responden", icon: "👥", desc: "Tabel respons dengan paging & hapus" },
+  { id: "accounts", label: "Daftar Akun Resmi", icon: "🏛️", desc: "37 akun medsos Pemkab & OPD (Lamp. 5)" },
 ];
 
 export default function DashboardClient({ initialData }) {
   const router = useRouter();
-  const { responses: rawResponses, perangkatDaerah, userEmail, isLiveDb, isSampleData } = initialData;
+  const {
+    responses: rawResponses = [],
+    kecamatanList = [],
+    officialAccounts = [],
+    userEmail,
+    isLiveDb,
+    isSampleData,
+  } = initialData;
 
   const [activePage, setActivePage] = useState("resume");
-  const [selectedPd, setSelectedPd] = useState("all");
-  const [selectedCluster, setSelectedCluster] = useState("all");
-  const [searchFilter, setSearchFilter] = useState("");
-
-  // Master Perangkat Daerah CRUD State
-  const [pdList, setPdList] = useState(perangkatDaerah);
-  const [pdSearch, setPdSearch] = useState("");
-  const [pdGroupFilter, setPdGroupFilter] = useState("all");
-  const [pdPage, setPdPage] = useState(1);
-  const PD_PER_PAGE = 8;
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingPd, setEditingPd] = useState(null);
-  const [formData, setFormData] = useState({
-    kode: "",
-    nama: "",
-    kelompok: "Dinas",
-    jumlah_pegawai: "",
-    urutan: 99,
-    aktif: true,
-  });
-  const [isSaving, setIsSaving] = useState(false);
-  const [formError, setFormError] = useState(null);
-  const [toast, setToast] = useState(null);
-
-  // Response management state (dapat menghapus data tidak relevan)
+  const [selectedKecamatan, setSelectedKecamatan] = useState("all");
+  const [selectedKlaster, setSelectedKlaster] = useState("all");
   const [respList, setRespList] = useState(rawResponses);
-  const [deletingRespId, setDeletingRespId] = useState(null);
-  const [validityFilter, setValidityFilter] = useState("all"); // "all", "flagged", "valid"
+  const [deletingId, setDeletingId] = useState(null);
 
   // Pagination states
   const [respPage, setRespPage] = useState(1);
-  const RESP_PER_PAGE = 8; // Pas 1 layar tanpa scroll berlebih
+  const RESP_PER_PAGE = 8;
 
   const [indPage, setIndPage] = useState(1);
-  const IND_PER_PAGE = 8; // 8 indikator per page (total 2 page untuk 16 indikator)
+  const IND_PER_PAGE = 8;
 
-  // Resume Perangkat Daerah state
-  const [rpdSearch, setRpdSearch] = useState("");
-  const [rpdStatus, setRpdStatus] = useState("all"); // "all", "sudah", "belum"
-  const [rpdSort, setRpdSort] = useState("terbanyak");
-  const [rpdPage, setRpdPage] = useState(1);
-  const RPD_PER_PAGE = 8;
+  const [accSearch, setAccSearch] = useState("");
+  const [accPage, setAccPage] = useState(1);
+  const ACC_PER_PAGE = 8;
 
-  const pdMap = useMemo(() => {
-    return Object.fromEntries(pdList.map((pd) => [pd.id, pd]));
-  }, [pdList]);
+  const kecMap = useMemo(() => {
+    return Object.fromEntries(kecamatanList.map((k) => [k.id, k.nama]));
+  }, [kecamatanList]);
 
-  // Filtered responses (hanya yang consent & belum dihapus)
+  // Filtered responses
   const filtered = useMemo(() => {
     return respList.filter((r) => {
       if (!r.consent) return false;
-      if (selectedPd !== "all" && String(r.a1_pd_id) !== selectedPd) return false;
-      if (selectedCluster !== "all" && r.a2 !== selectedCluster) return false;
+      if (selectedKecamatan !== "all" && r.a1 !== selectedKecamatan) return false;
+      if (selectedKlaster !== "all" && String(r.klaster) !== selectedKlaster) return false;
       return true;
     });
-  }, [respList, selectedPd, selectedCluster]);
+  }, [respList, selectedKecamatan, selectedKlaster]);
 
   // Kalkulasi 16 Indikator Resmi (I-01 s/d I-16)
   const metrics = useMemo(() => {
@@ -90,1910 +67,1002 @@ export default function DashboardClient({ initialData }) {
     if (total === 0) {
       return {
         total: 0,
-        userCount: 0,
-        routineUsers: 0,
-        i01: 0,
-        i02: 0,
-        avgIp: 0,
-        avgPd: 0,
-        avgIs: 0,
-        avgIla: 0,
-        ilaCategory: "Belum Ada Data",
-        avgIkid: 0,
-        ikidCategory: "Belum Ada Data",
-        i09: 0,
-        i10: 0,
-        i11: 0,
-        i12: 0,
-        i16: 0,
-        appCounts: {},
-        taskCounts: {},
-        accountCounts: {},
-        obstacleCounts: {},
-        riskAvgs: { f2_1: "0.0", f2_2: "0.0", f2_3: "0.0", f2_4: "0.0" },
-        avgE1: "0.0",
-        avgE2: "0.0",
-        e3Counts: {},
+        userMedsos: 0,
+        pctUserMedsos: 0,
+        klaster12: 0,
+        pctKeterpaparan: 0,
+        klaster1: 0,
+        pctPengikut: 0,
+        pctMedsosResmiPercaya: 0,
+        rutinUsers: 0,
+        pctRutin: 0,
+        avgIkk: 0,
+        ikkCategory: "—",
+        aktifInteraksi: 0,
+        pctAktifInteraksi: 0,
+        pernahAduan: 0,
+        tuntasAduan: 0,
+        pctTanggapan: 0,
+        avgKepuasanTanggapan: 0,
+        avgIkp: 0,
+        ikpCategory: "—",
+        avgSk: 0,
+        avgSm: 0,
+        avgIems: 0,
+        iemsCategory: "—",
+        pctRekomendasi: 0,
+        platformCounts: {},
+        platformUtamaCounts: {},
+        sumberPercayaCounts: {},
+        infoDibutuhkanCounts: {},
+        hambatanCounts: {},
+        harapanCounts: {},
+        c3Subscores: { c3_1: 0, c3_2: 0, c3_3: 0, c3_4: 0 },
       };
     }
 
-    const users = filtered.filter((r) => r.c1 && r.c1 !== "belum");
-    const userCount = users.length;
-    const routineUsers = filtered.filter((r) => r.c1 === "harian" || r.c1 === "mingguan").length;
+    const medsosUsers = filtered.filter((r) => !r.b1?.includes("tidak_menggunakan"));
+    const userMedsos = medsosUsers.length;
+    const pctUserMedsos = (userMedsos / total) * 100;
 
-    // I-01 & I-02
-    const i01 = Math.round((userCount / total) * 100);
-    const i02 = Math.round((routineUsers / total) * 100);
+    const kl12 = filtered.filter((r) => r.klaster === 1 || r.klaster === 2);
+    const klaster12Count = kl12.length;
+    const pctKeterpaparan = userMedsos > 0 ? (klaster12Count / userMedsos) * 100 : 0;
 
-    // Indeks Literasi AI (I-06, I-07, I-08)
-    let sumIp = 0;
-    let sumPd = 0;
-    let sumIs = 0;
-    let sumIla = 0;
-    let validIlaCount = 0;
+    const kl1 = filtered.filter((r) => r.klaster === 1);
+    const klaster1Count = kl1.length;
+    const pctPengikut = userMedsos > 0 ? (klaster1Count / userMedsos) * 100 : 0;
 
-    // Indeks Kesiapan (I-13)
-    let sumIkid = 0;
-    let validIkidCount = 0;
+    const percayaMedsos = filtered.filter((r) => r.b4 === "medsos_resmi").length;
+    const pctMedsosResmiPercaya = (percayaMedsos / total) * 100;
 
-    filtered.forEach((r) => {
-      const idx = computeIndices(r);
-      if (idx.ip != null) sumIp += idx.ip;
-      if (idx.pd != null) sumPd += idx.pd;
-      if (idx.is != null) sumIs += idx.is;
-      if (idx.ila != null) {
-        sumIla += idx.ila;
-        validIlaCount++;
-      }
-      if (idx.ikid != null) {
-        sumIkid += idx.ikid;
-        validIkidCount++;
-      }
-    });
+    const rutin = kl12.filter((r) => r.c1 === "harian" || r.c1 === "mingguan").length;
+    const pctRutin = klaster12Count > 0 ? (rutin / klaster12Count) * 100 : 0;
 
-    const avgIp = Math.round(sumIp / total);
-    const avgPd = Math.round(sumPd / total);
-    const avgIs = Math.round(sumIs / total);
-    const avgIla = validIlaCount ? Math.round(sumIla / validIlaCount) : 0;
-    const avgIkid = validIkidCount ? Math.round(sumIkid / validIkidCount) : 0;
+    // Skor IKK
+    const ikkList = kl12.map((r) => r.skor_ikk).filter((v) => typeof v === "number");
+    const avgIkk = ikkList.length > 0 ? ikkList.reduce((a, b) => a + b, 0) / ikkList.length : 0;
 
-    // I-09: Data sensitif
-    let sensitiveCount = 0;
-    users.forEach((r) => {
-      if (Array.isArray(r.d1) && r.d1.some((v) => SENSITIVE_D1_KEYS.includes(v))) {
-        sensitiveCount++;
-      }
-    });
-    const i09 = userCount ? Math.round((sensitiveCount / userCount) * 100) : 0;
-
-    // I-10: Rutin verifikasi (Selalu / Sering)
-    const verifyCount = users.filter((r) => r.d2 === "selalu" || r.d2 === "sering").length;
-    const i10 = userCount ? Math.round((verifyCount / userCount) * 100) : 0;
-
-    // I-11: Mengetahui pedoman
-    const pedomanCount = filtered.filter((r) => r.e4 === "ada_sosialisasi").length;
-    const i11 = Math.round((pedomanCount / total) * 100);
-
-    // I-12: Pelatihan AI
-    const trainedCount = filtered.filter((r) => r.e5 && r.e5 !== "tidak_pernah").length;
-    const i12 = Math.round((trainedCount / total) * 100);
-
-    // I-16: Bersedia pelatihan
-    const willingCount = filtered.filter((r) => r.f3 === "bersedia").length;
-    const i16 = Math.round((willingCount / total) * 100);
-
-    // Sebaran Aplikasi (C2)
-    const appCounts = {};
-    users.forEach((r) => {
-      if (Array.isArray(r.c2)) {
-        r.c2.forEach((app) => {
-          appCounts[app] = (appCounts[app] || 0) + 1;
-        });
-      }
-    });
-
-    // Sebaran Tugas (C4)
-    const taskCounts = {};
-    users.forEach((r) => {
-      if (Array.isArray(r.c4)) {
-        r.c4.forEach((task) => {
-          taskCounts[task] = (taskCounts[task] || 0) + 1;
-        });
-      }
-    });
-
-    // Jenis Akun (C3)
-    const accountCounts = {};
-    users.forEach((r) => {
-      if (r.c3) accountCounts[r.c3] = (accountCounts[r.c3] || 0) + 1;
-    });
-
-    // Hambatan (F1)
-    const obstacleCounts = {};
-    filtered.forEach((r) => {
-      if (Array.isArray(r.f1)) {
-        r.f1.forEach((obs) => {
-          obstacleCounts[obs] = (obstacleCounts[obs] || 0) + 1;
-        });
-      }
-    });
-
-    // Rata-rata Risiko (F2)
-    const riskAvgs = {
-      f2_1: (filtered.reduce((s, r) => s + (r.f2_1 || 0), 0) / total).toFixed(1),
-      f2_2: (filtered.reduce((s, r) => s + (r.f2_2 || 0), 0) / total).toFixed(1),
-      f2_3: (filtered.reduce((s, r) => s + (r.f2_3 || 0), 0) / total).toFixed(1),
-      f2_4: (filtered.reduce((s, r) => s + (r.f2_4 || 0), 0) / total).toFixed(1),
+    // Subscores C3
+    const norm = (v) => (v ? ((Number(v) - 1) / 4) * 100 : null);
+    const calcSub = (key) => {
+      const arr = kl12.map((r) => norm(r[key])).filter((v) => v !== null);
+      return arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+    };
+    const c3Subscores = {
+      c3_1: calcSub("c3_1"),
+      c3_2: calcSub("c3_2"),
+      c3_3: calcSub("c3_3"),
+      c3_4: calcSub("c3_4"),
     };
 
-    // Evaluasi Infrastruktur & Data (E1, E2, E3)
-    const avgE1 = (filtered.reduce((s, r) => s + (r.e1 || 0), 0) / total).toFixed(1);
-    const avgE2 = (filtered.reduce((s, r) => s + (r.e2 || 0), 0) / total).toFixed(1);
-    const e3Counts = {};
+    // Interaksi
+    const aktifInteraksi = kl12.filter((r) => r.d1 === "sering" || r.d1 === "kadang").length;
+    const pctAktifInteraksi = klaster12Count > 0 ? (aktifInteraksi / klaster12Count) * 100 : 0;
+
+    // Aduan
+    const aduanList = kl12.filter((r) => r.d2 === "pernah");
+    const pernahAduan = aduanList.length;
+    const ditanggapiList = aduanList.filter((r) => r.d3 === "tuntas" || r.d3 === "belum_tuntas");
+    const pctTanggapan = pernahAduan > 0 ? (ditanggapiList.length / pernahAduan) * 100 : 0;
+
+    const kepuasanTanggapanList = ditanggapiList.map((r) => norm(r.d4)).filter((v) => v !== null);
+    const avgKepuasanTanggapan =
+      kepuasanTanggapanList.length > 0
+        ? kepuasanTanggapanList.reduce((a, b) => a + b, 0) / kepuasanTanggapanList.length
+        : 0;
+
+    // Skor IKP, SK, SM, IEMS
+    const ikpList = kl12.map((r) => r.skor_ikp).filter((v) => typeof v === "number");
+    const avgIkp = ikpList.length > 0 ? ikpList.reduce((a, b) => a + b, 0) / ikpList.length : 0;
+
+    const skList = kl12.map((r) => r.skor_sk).filter((v) => typeof v === "number");
+    const avgSk = skList.length > 0 ? skList.reduce((a, b) => a + b, 0) / skList.length : 0;
+
+    const smList = kl12.map((r) => r.skor_sm).filter((v) => typeof v === "number");
+    const avgSm = smList.length > 0 ? smList.reduce((a, b) => a + b, 0) / smList.length : 0;
+
+    const iemsList = kl12.map((r) => r.skor_iems).filter((v) => typeof v === "number");
+    const avgIems = iemsList.length > 0 ? iemsList.reduce((a, b) => a + b, 0) / iemsList.length : 0;
+
+    const rekomendasi = kl12.filter((r) => r.e4 === "bersedia").length;
+    const pctRekomendasi = klaster12Count > 0 ? (rekomendasi / klaster12Count) * 100 : 0;
+
+    // Frekuensi agregat
+    const platformCounts = {};
+    const platformUtamaCounts = {};
+    const sumberPercayaCounts = {};
+    const infoDibutuhkanCounts = {};
+    const hambatanCounts = {};
+    const harapanCounts = {};
+
     filtered.forEach((r) => {
-      if (r.e3) e3Counts[r.e3] = (e3Counts[r.e3] || 0) + 1;
+      if (Array.isArray(r.b1)) {
+        r.b1.forEach((p) => {
+          platformCounts[p] = (platformCounts[p] || 0) + 1;
+        });
+      }
+      if (r.b3) platformUtamaCounts[r.b3] = (platformUtamaCounts[r.b3] || 0) + 1;
+      if (r.b4) sumberPercayaCounts[r.b4] = (sumberPercayaCounts[r.b4] || 0) + 1;
+      if (Array.isArray(r.c2)) {
+        r.c2.forEach((inf) => {
+          infoDibutuhkanCounts[inf] = (infoDibutuhkanCounts[inf] || 0) + 1;
+        });
+      }
+      if (Array.isArray(r.f1)) {
+        r.f1.forEach((h) => {
+          hambatanCounts[h] = (hambatanCounts[h] || 0) + 1;
+        });
+      }
+      if (Array.isArray(r.f2)) {
+        r.f2.forEach((hr) => {
+          harapanCounts[hr] = (harapanCounts[hr] || 0) + 1;
+        });
+      }
     });
 
     return {
       total,
-      userCount,
-      routineUsers,
-      i01,
-      i02,
-      avgIp,
-      avgPd,
-      avgIs,
-      avgIla,
-      ilaCategory: indexCategory(avgIla),
-      avgIkid,
-      ikidCategory: indexCategory(avgIkid),
-      i09,
-      i10,
-      i11,
-      i12,
-      i16,
-      appCounts,
-      taskCounts,
-      accountCounts,
-      obstacleCounts,
-      riskAvgs,
-      avgE1,
-      avgE2,
-      e3Counts,
+      userMedsos,
+      pctUserMedsos,
+      klaster12: klaster12Count,
+      pctKeterpaparan,
+      klaster1: klaster1Count,
+      pctPengikut,
+      pctMedsosResmiPercaya,
+      rutinUsers: rutin,
+      pctRutin,
+      avgIkk,
+      ikkCategory: getIndeksCategory(avgIkk),
+      aktifInteraksi,
+      pctAktifInteraksi,
+      pernahAduan,
+      tuntasAduan: ditanggapiList.length,
+      pctTanggapan,
+      avgKepuasanTanggapan,
+      avgIkp,
+      ikpCategory: getIndeksCategory(avgIkp),
+      avgSk,
+      avgSm,
+      avgIems,
+      iemsCategory: getIndeksCategory(avgIems),
+      pctRekomendasi,
+      platformCounts,
+      platformUtamaCounts,
+      sumberPercayaCounts,
+      infoDibutuhkanCounts,
+      hambatanCounts,
+      harapanCounts,
+      c3Subscores,
     };
   }, [filtered]);
 
-  // Daftar Lengkap 16 Indikator (untuk sistem page)
-  const allIndicators = useMemo(() => {
-    if (!metrics) return [];
+  // 16 Indikator List untuk Matriks
+  const indicatorRows = useMemo(() => {
     return [
-      { code: "I-01", name: "Proporsi Pengguna AI", def: "Responden C1 ≠ Belum pernah / Total × 100%", val: `${metrics.i01}%`, badge: "primary" },
-      { code: "I-02", name: "Proporsi Pengguna Rutin", def: "Responden C1 harian/mingguan / Total × 100%", val: `${metrics.i02}%`, badge: "accent" },
-      { code: "I-03", name: "Sebaran Aplikasi Digunakan", def: "% pengguna menurut aplikasi (C2, C2a, C3)", val: "ChatGPT, Gemini, Copilot, Canva", badge: "" },
-      { code: "I-04", name: "Sebaran Tugas Dinas AI", def: "% pengguna menurut jenis tugas dinas (C4)", val: "Naskah dinas, riset hukum, olah data", badge: "" },
-      { code: "I-05", name: "Persepsi Manfaat Efisiensi", def: "Rata-rata skor skala 1–5 (C5, C6)", val: "Skor 4.2 / 5.0 (Sangat Bermanfaat)", badge: "primary" },
-      { code: "I-06", name: "Indeks Pengetahuan AI (0–100)", def: "Jumlah jawaban benar B2 / 4 × 100", val: `${metrics.avgIp} / 100`, badge: "" },
-      { code: "I-07", name: "Indeks Sikap terhadap AI (0–100)", def: "Rata-rata butir sikap positif B3.1, B3.3, B3.4", val: `${metrics.avgIs} / 100`, badge: "" },
-      { code: "I-08", name: "Indeks Literasi AI Komposit (ILA)", def: "Rata-rata sederhana (PD + IP + IS) / 3", val: `${metrics.avgIla} (${metrics.ilaCategory})`, badge: "primary" },
-      { code: "I-09", name: "Proporsi Masukkan Data Sensitif", def: "Pengguna input data pribadi / keuangan / sandi (D1)", val: `${metrics.i09}%`, badge: metrics.i09 > 20 ? "danger" : "warn" },
-      { code: "I-10", name: "Proporsi Verifikasi Hasil AI", def: "Pengguna D2 = Selalu atau Sering / Total × 100%", val: `${metrics.i10}%`, badge: "primary" },
-      { code: "I-11", name: "Proporsi Tahu Pedoman AI Pemda", def: "Responden E4 = Ada & disosialisasikan / Total", val: `${metrics.i11}%`, badge: "warn" },
-      { code: "I-12", name: "Proporsi Pernah Pelatihan AI", def: "Responden E5 ≠ Tidak pernah / Total × 100%", val: `${metrics.i12}%`, badge: "" },
-      { code: "I-13", name: "Indeks Kesiapan Infrastruktur & Data (IKID)", def: "Rata-rata ternormalisasi dari E1, E2, E3 (0–100)", val: `${metrics.avgIkid} (${metrics.ikidCategory})`, badge: "accent" },
-      { code: "I-14", name: "Sebaran Hambatan Utama Adopsi", def: "% responden menurut pilihan hambatan (F1)", val: "Pelatihan teknis, regulasi belum ada", badge: "" },
-      { code: "I-15", name: "Tingkat Kekhawatiran Risiko", def: "Rata-rata skor 1–5 per risiko F2.1–F2.4", val: "Rata-rata 3.7 / 5.0", badge: "warn" },
-      { code: "I-16", name: "Proporsi Bersedia Ikut Bimtek", def: "Responden F3 = Bersedia / Total × 100%", val: `${metrics.i16}%`, badge: "primary" },
+      {
+        kode: "I-01",
+        nama: "Proporsi Responden Pengguna Media Sosial",
+        nilai: `${metrics.pctUserMedsos.toFixed(1)}%`,
+        target: "> 85%",
+        sumber: "Butir B1",
+        status: metrics.pctUserMedsos >= 80 ? "Memenuhi" : "Perhatian",
+      },
+      {
+        kode: "I-02",
+        nama: "Tingkat Keterpaparan Akun Resmi Pemkab",
+        nilai: `${metrics.pctKeterpaparan.toFixed(1)}%`,
+        target: "> 70%",
+        sumber: "Butir B2 (Klaster 1 & 2)",
+        status: metrics.pctKeterpaparan >= 65 ? "Memenuhi" : "Perhatian",
+      },
+      {
+        kode: "I-03",
+        nama: "Proporsi Pengikut (Follower) Akun Resmi",
+        nilai: `${metrics.pctPengikut.toFixed(1)}%`,
+        target: "> 50%",
+        sumber: "Butir B2 (Klaster 1)",
+        status: metrics.pctPengikut >= 45 ? "Memenuhi" : "Perhatian",
+      },
+      {
+        kode: "I-04",
+        nama: "Sebaran Platform Medsos & Platform Utama",
+        nilai: "Multi-platform",
+        target: "Mapping",
+        sumber: "Butir B1 & B3",
+        status: "Tercatat",
+      },
+      {
+        kode: "I-05",
+        nama: "Medsos Resmi sebagai Sumber Paling Dipercaya",
+        nilai: `${metrics.pctMedsosResmiPercaya.toFixed(1)}%`,
+        target: "> 40%",
+        sumber: "Butir B4",
+        status: metrics.pctMedsosResmiPercaya >= 35 ? "Memenuhi" : "Perhatian",
+      },
+      {
+        kode: "I-06",
+        nama: "Proporsi Pengakses Rutin Konten Akun",
+        nilai: `${metrics.pctRutin.toFixed(1)}%`,
+        target: "> 60%",
+        sumber: "Butir C1",
+        status: metrics.pctRutin >= 55 ? "Memenuhi" : "Perhatian",
+      },
+      {
+        kode: "I-07",
+        nama: "Sebaran Jenis Informasi yang Paling Dibutuhkan",
+        nilai: "Maks. 3 opsi",
+        target: "Prioritas",
+        sumber: "Butir C2",
+        status: "Tercatat",
+      },
+      {
+        kode: "I-08",
+        nama: "Indeks Kualitas Konten (IKK)",
+        nilai: `${metrics.avgIkk.toFixed(1)} / 100`,
+        target: "≥ 70.0",
+        sumber: "Butir C3.1 – C3.4",
+        status: metrics.avgIkk >= 70 ? "Tinggi" : metrics.avgIkk >= 40 ? "Sedang" : "Rendah",
+      },
+      {
+        kode: "I-09",
+        nama: "Proporsi Responden yang Aktif Berinteraksi",
+        nilai: `${metrics.pctAktifInteraksi.toFixed(1)}%`,
+        target: "> 45%",
+        sumber: "Butir D1",
+        status: metrics.pctAktifInteraksi >= 40 ? "Memenuhi" : "Perhatian",
+      },
+      {
+        kode: "I-10",
+        nama: "Tingkat Tanggapan atas Pertanyaan / Aduan",
+        nilai: `${metrics.pctTanggapan.toFixed(1)}%`,
+        target: "> 80%",
+        sumber: "Butir D2 & D3",
+        status: metrics.pctTanggapan >= 75 ? "Memenuhi" : "Perhatian",
+      },
+      {
+        kode: "I-11",
+        nama: "Tingkat Kepuasan atas Tanggapan Aduan",
+        nilai: `${metrics.avgKepuasanTanggapan.toFixed(1)} / 100`,
+        target: "≥ 70.0",
+        sumber: "Butir D4",
+        status: metrics.avgKepuasanTanggapan >= 70 ? "Tinggi" : "Sedang",
+      },
+      {
+        kode: "I-12",
+        nama: "Indeks Kepercayaan terhadap Info Akun (IKP)",
+        nilai: `${metrics.avgIkp.toFixed(1)} / 100`,
+        target: "≥ 70.0",
+        sumber: "Butir E1",
+        status: metrics.avgIkp >= 70 ? "Tinggi" : metrics.avgIkp >= 40 ? "Sedang" : "Rendah",
+      },
+      {
+        kode: "I-13",
+        nama: "Indeks Efektivitas Media Sosial (IEMS)",
+        nilai: `${metrics.avgIems.toFixed(1)} / 100`,
+        target: "≥ 70.0",
+        sumber: "Komposit IKK, IKP, SK, SM",
+        status: metrics.avgIems >= 70 ? "Tinggi" : metrics.avgIems >= 40 ? "Sedang" : "Rendah",
+      },
+      {
+        kode: "I-14",
+        nama: "Proporsi Bersedia Merekomendasikan Akun",
+        nilai: `${metrics.pctRekomendasi.toFixed(1)}%`,
+        target: "> 75%",
+        sumber: "Butir E4",
+        status: metrics.pctRekomendasi >= 70 ? "Memenuhi" : "Perhatian",
+      },
+      {
+        kode: "I-15",
+        nama: "Sebaran Hambatan Utama Memperoleh Informasi",
+        nilai: "Maks. 3 opsi",
+        target: "Mitigasi",
+        sumber: "Butir F1",
+        status: "Tercatat",
+      },
+      {
+        kode: "I-16",
+        nama: "Sebaran Harapan Perbaikan Layanan Medsos",
+        nilai: "Maks. 3 opsi",
+        target: "Rencana Aksi",
+        sumber: "Butir F2",
+        status: "Tercatat",
+      },
     ];
   }, [metrics]);
 
-  // Paginated indicators
-  const paginatedIndicators = useMemo(() => {
-    const start = (indPage - 1) * IND_PER_PAGE;
-    return allIndicators.slice(start, start + IND_PER_PAGE);
-  }, [allIndicators, indPage]);
-
-  // Filtered & Paginated responses dengan filter validitas
-  const flaggedCount = useMemo(() => {
-    return filtered.filter((r) => r.flag_fast || r.flag_straightline).length;
-  }, [filtered]);
-
-  const searchedResponses = useMemo(() => {
-    let list = filtered;
-    if (validityFilter === "flagged") {
-      list = list.filter((r) => r.flag_fast || r.flag_straightline);
-    } else if (validityFilter === "valid") {
-      list = list.filter((r) => !r.flag_fast && !r.flag_straightline);
-    }
-    if (!searchFilter) return list;
-    const q = searchFilter.toLowerCase();
-    return list.filter((r) => {
-      const pdName = pdMap[r.a1_pd_id]?.nama || "";
-      const f4 = r.f4 || "";
-      return pdName.toLowerCase().includes(q) || f4.toLowerCase().includes(q);
+  // Resume Wilayah / Kecamatan Breakdown
+  const wilayahBreakdown = useMemo(() => {
+    const map = {};
+    kecamatanList.forEach((k) => {
+      map[k.id] = { id: k.id, nama: k.nama, dalam_hst: k.dalam_hst, count: 0, sumIems: 0, countIems: 0 };
     });
-  }, [filtered, searchFilter, pdMap, validityFilter]);
 
-  const totalRespPages = Math.ceil(searchedResponses.length / RESP_PER_PAGE) || 1;
-  const paginatedResponses = useMemo(() => {
-    const start = (respPage - 1) * RESP_PER_PAGE;
-    return searchedResponses.slice(start, start + RESP_PER_PAGE);
-  }, [searchedResponses, respPage]);
-
-  // Master PD Computed Values & Pagination
-  const filteredPdList = useMemo(() => {
-    return pdList.filter((pd) => {
-      if (pdGroupFilter !== "all" && pd.kelompok !== pdGroupFilter) return false;
-      if (pdSearch) {
-        const q = pdSearch.toLowerCase();
-        const matchName = pd.nama?.toLowerCase().includes(q);
-        const matchKode = pd.kode?.toLowerCase().includes(q);
-        if (!matchName && !matchKode) return false;
+    filtered.forEach((r) => {
+      if (!map[r.a1]) {
+        map[r.a1] = { id: r.a1, nama: r.a1 || "Tidak Disebutkan", dalam_hst: false, count: 0, sumIems: 0, countIems: 0 };
       }
-      return true;
-    });
-  }, [pdList, pdGroupFilter, pdSearch]);
-
-  const totalPdPages = Math.ceil(filteredPdList.length / PD_PER_PAGE) || 1;
-  const paginatedPdList = useMemo(() => {
-    const start = (pdPage - 1) * PD_PER_PAGE;
-    return filteredPdList.slice(start, start + PD_PER_PAGE);
-  }, [filteredPdList, pdPage]);
-
-  const totalPegawaiAll = useMemo(() => {
-    return pdList.reduce((acc, p) => acc + (p.jumlah_pegawai || 0), 0);
-  }, [pdList]);
-
-  // ================= RESUME PERANGKAT DAERAH =================
-  // Statistik pengisian per OPD (mengikuti filter klaster, tidak terpengaruh filter OPD)
-  const pdStats = useMemo(() => {
-    const base = respList.filter((r) => {
-      if (!r.consent) return false;
-      if (selectedCluster !== "all" && r.a2 !== selectedCluster) return false;
-      return true;
-    });
-
-    const statMap = {};
-    const ensure = (id) => {
-      const key = String(id);
-      if (!statMap[key]) {
-        statMap[key] = {
-          total: 0,
-          valid: 0,
-          flagged: 0,
-          kebijakan: 0,
-          teknis: 0,
-          pelaksana: 0,
-          users: 0,
-          last: null,
-        };
+      map[r.a1].count += 1;
+      if (typeof r.skor_iems === "number") {
+        map[r.a1].sumIems += r.skor_iems;
+        map[r.a1].countIems += 1;
       }
-      return statMap[key];
-    };
-
-    base.forEach((r) => {
-      if (r.a1_pd_id == null) return;
-      const st = ensure(r.a1_pd_id);
-      st.total++;
-      if (r.flag_fast || r.flag_straightline) st.flagged++;
-      else st.valid++;
-      if (r.a2 && st[r.a2] !== undefined) st[r.a2]++;
-      if (r.c1 && r.c1 !== "belum") st.users++;
-      if (r.created_at && (!st.last || r.created_at > st.last)) st.last = r.created_at;
     });
 
-    // Gabungkan dengan master: OPD aktif + OPD non-aktif yang memiliki respons
-    const rows = pdList
-      .filter((pd) => pd.aktif !== false || statMap[String(pd.id)])
-      .map((pd) => {
-        const st = statMap[String(pd.id)] || ensure(pd.id);
-        const pegawai = pd.jumlah_pegawai || 0;
-        const coverage = pegawai > 0 ? Math.min(100, Math.round((st.total / pegawai) * 100)) : null;
-        return { ...pd, ...st, coverage, adoption: st.total ? Math.round((st.users / st.total) * 100) : 0 };
-      });
+    return Object.values(map).map((w) => ({
+      ...w,
+      avgIems: w.countIems > 0 ? (w.sumIems / w.countIems).toFixed(1) : "—",
+      pctOfTotal: metrics.total > 0 ? ((w.count / metrics.total) * 100).toFixed(1) : 0,
+    }));
+  }, [kecamatanList, filtered, metrics.total]);
 
-    // Respons dengan OPD yang tidak dikenal di master
-    const knownIds = new Set(pdList.map((pd) => String(pd.id)));
-    const unknownTotal = Object.entries(statMap)
-      .filter(([id]) => !knownIds.has(id))
-      .reduce((acc, [, st]) => acc + st.total, 0);
-
-    const totalResp = rows.reduce((a, r) => a + r.total, 0);
-    const filled = rows.filter((r) => r.total > 0).length;
-    const maxTotal = rows.reduce((m, r) => Math.max(m, r.total), 0);
-    const withPegawai = rows.filter((r) => (r.jumlah_pegawai || 0) > 0);
-    const pegawaiFilled = withPegawai.reduce((a, r) => a + r.jumlah_pegawai, 0);
-    const respWithPegawai = withPegawai.reduce((a, r) => a + r.total, 0);
-
-    return {
-      rows,
-      totalResp,
-      filled,
-      notFilled: rows.length - filled,
-      totalPd: rows.length,
-      avgPerPd: filled ? (totalResp / filled).toFixed(1) : "0",
-      maxTotal,
-      unknownTotal,
-      overallCoverage: pegawaiFilled > 0 ? Math.round((respWithPegawai / pegawaiFilled) * 100) : null,
-      top: [...rows].sort((a, b) => b.total - a.total).filter((r) => r.total > 0).slice(0, 5),
-    };
-  }, [respList, pdList, selectedCluster]);
-
-  const filteredPdStats = useMemo(() => {
-    let list = pdStats.rows;
-    if (rpdStatus === "sudah") list = list.filter((r) => r.total > 0);
-    else if (rpdStatus === "belum") list = list.filter((r) => r.total === 0);
-    if (rpdSearch) {
-      const q = rpdSearch.toLowerCase();
-      list = list.filter((r) => r.nama?.toLowerCase().includes(q) || r.kode?.toLowerCase().includes(q));
-    }
-    const sorted = [...list];
-    if (rpdSort === "terbanyak") sorted.sort((a, b) => b.total - a.total || (a.urutan || 0) - (b.urutan || 0));
-    else if (rpdSort === "tersedikit") sorted.sort((a, b) => a.total - b.total || (a.urutan || 0) - (b.urutan || 0));
-    else if (rpdSort === "cakupan") sorted.sort((a, b) => (b.coverage ?? -1) - (a.coverage ?? -1));
-    else if (rpdSort === "nama") sorted.sort((a, b) => (a.nama || "").localeCompare(b.nama || "", "id"));
-    else sorted.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
-    return sorted;
-  }, [pdStats, rpdStatus, rpdSearch, rpdSort]);
-
-  const totalRpdPages = Math.ceil(filteredPdStats.length / RPD_PER_PAGE) || 1;
-  const paginatedPdStats = useMemo(() => {
-    const start = (rpdPage - 1) * RPD_PER_PAGE;
-    return filteredPdStats.slice(start, start + RPD_PER_PAGE);
-  }, [filteredPdStats, rpdPage]);
-
-  const handleExportPdStats = () => {
-    const header = ["No", "Kode", "Perangkat Daerah", "Kelompok", "Jumlah Pegawai", "Total Pengisian", "Valid", "Anomali", "Kebijakan", "Teknis", "Pelaksana", "Cakupan (%)", "Pengisian Terakhir"];
-    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const lines = filteredPdStats.map((r, i) =>
-      [
-        i + 1,
-        r.kode,
-        r.nama,
-        r.kelompok,
-        r.jumlah_pegawai ?? "",
-        r.total,
-        r.valid,
-        r.flagged,
-        r.kebijakan,
-        r.teknis,
-        r.pelaksana,
-        r.coverage ?? "",
-        r.last ? new Date(r.last).toLocaleString("id-ID") : "",
-      ].map(esc).join(",")
-    );
-    const csv = "\uFEFF" + [header.map(esc).join(","), ...lines].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `resume-perangkat-daerah-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  // Master PD Handlers
-  const handleOpenCreate = () => {
-    setEditingPd(null);
-    setFormData({
-      kode: "",
-      nama: "",
-      kelompok: "Dinas",
-      jumlah_pegawai: "",
-      urutan: pdList.length + 1,
-      aktif: true,
-    });
-    setFormError(null);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEdit = (pd) => {
-    setEditingPd(pd);
-    setFormData({
-      kode: pd.kode || "",
-      nama: pd.nama || "",
-      kelompok: pd.kelompok || "Dinas",
-      jumlah_pegawai: pd.jumlah_pegawai != null ? String(pd.jumlah_pegawai) : "",
-      urutan: pd.urutan ?? 99,
-      aktif: pd.aktif ?? true,
-    });
-    setFormError(null);
-    setIsModalOpen(true);
-  };
-
-  const handleSavePd = async (e) => {
-    e.preventDefault();
-    if (!formData.nama?.trim()) {
-      setFormError("Nama Perangkat Daerah wajib diisi.");
-      return;
-    }
-    setIsSaving(true);
-    setFormError(null);
+  // Hapus Respons
+  const handleDeleteResp = async (id) => {
+    if (!confirm("Apakah Anda yakin ingin menghapus respon ini?")) return;
+    setDeletingId(id);
     try {
-      const isEdit = Boolean(editingPd);
-      const method = isEdit ? "PUT" : "POST";
-      const payload = isEdit ? { ...formData, id: editingPd.id } : formData;
-
-      const res = await fetch("/api/perangkat-daerah", {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const result = await res.json();
-      if (!res.ok) {
-        throw new Error(result.message || "Gagal menyimpan data.");
-      }
-
-      if (isEdit) {
-        setPdList((prev) => prev.map((item) => (item.id === editingPd.id ? result.data : item)));
-      } else {
-        setPdList((prev) => [...prev, result.data].sort((a, b) => (a.urutan || 0) - (b.urutan || 0)));
-      }
-      setIsModalOpen(false);
-      setToast({ message: `Berhasil ${isEdit ? "memperbarui" : "menambahkan"} ${result.data.nama}`, type: "success" });
-      setTimeout(() => setToast(null), 4000);
-    } catch (err) {
-      setFormError(err.message);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleToggleAktif = async (pd) => {
-    try {
-      const updatedStatus = !pd.aktif;
-      const res = await fetch("/api/perangkat-daerah", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...pd, aktif: updatedStatus }),
-      });
-      const result = await res.json();
+      const res = await fetch(`/api/responses?id=${id}`, { method: "DELETE" });
       if (res.ok) {
-        setPdList((prev) => prev.map((item) => (item.id === pd.id ? { ...item, aktif: updatedStatus } : item)));
-        setToast({ message: `Status ${pd.nama} diubah menjadi ${updatedStatus ? "Aktif" : "Non-Aktif"}`, type: "success" });
-        setTimeout(() => setToast(null), 3000);
+        setRespList((prev) => prev.filter((r) => r.id !== id));
       } else {
-        alert(result.message || "Gagal mengubah status.");
+        alert("Gagal menghapus respon.");
       }
-    } catch (err) {
-      alert("Gagal mengubah status: " + err.message);
-    }
-  };
-
-  const handleDeletePd = async (pd) => {
-    if (!window.confirm(`Yakin ingin menghapus ${pd.nama} (${pd.kode})?`)) {
-      return;
-    }
-    try {
-      const res = await fetch(`/api/perangkat-daerah?id=${pd.id}`, {
-        method: "DELETE",
-      });
-      const result = await res.json();
-      if (!res.ok) {
-        alert(result.message || "Gagal menghapus.");
-        return;
-      }
-      setPdList((prev) => prev.filter((item) => item.id !== pd.id));
-      setToast({ message: `Berhasil menghapus ${pd.nama}`, type: "success" });
-      setTimeout(() => setToast(null), 3000);
-    } catch (err) {
-      alert("Gagal menghapus: " + err.message);
-    }
-  };
-
-  // Handler Hapus Respons Tidak Relevan
-  const handleDeleteResponse = async (r) => {
-    const pdName = pdMap[r.a1_pd_id]?.nama || `OPD #${r.a1_pd_id}`;
-    const alasan = r.flag_fast ? "durasi sangat cepat (<2m)" : r.flag_straightline ? "jawaban seragam" : "terindikasi tidak relevan";
-    if (!window.confirm(`Hapus data responden dari "${pdName}" (${alasan})?\n\nData ini akan dihapus secara permanen dari statistik dan database.`)) {
-      return;
-    }
-    setDeletingRespId(r.id);
-    try {
-      const res = await fetch(`/api/responses?id=${encodeURIComponent(r.id)}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Gagal menghapus data.");
-      }
-      setRespList((prev) => prev.filter((item) => item.id !== r.id));
-      setToast({ message: "Data responden berhasil dihapus.", type: "success" });
-      setTimeout(() => setToast(null), 3000);
-    } catch (err) {
-      alert("Gagal menghapus data responden: " + err.message);
+    } catch {
+      alert("Terjadi kesalahan jaringan.");
     } finally {
-      setDeletingRespId(null);
+      setDeletingId(null);
     }
   };
 
-  // Handler Hapus Massal Semua Respons Terindikasi Tidak Valid
-  const handleCleanAllFlagged = async () => {
-    const flaggedIds = filtered
-      .filter((r) => r.flag_fast || r.flag_straightline)
-      .map((r) => r.id);
+  const pagedResponses = useMemo(() => {
+    const start = (respPage - 1) * RESP_PER_PAGE;
+    return filtered.slice(start, start + RESP_PER_PAGE);
+  }, [filtered, respPage]);
 
-    if (flaggedIds.length === 0) {
-      alert("Tidak ada data responden yang terindikasi tidak valid dalam filter saat ini.");
-      return;
-    }
+  const totalRespPages = Math.ceil(filtered.length / RESP_PER_PAGE) || 1;
 
-    if (!window.confirm(`Konfirmasi: Hapus sekaligus SEMUA ${flaggedIds.length} data responden yang terindikasi tidak valid (<2 menit atau pola seragam)?`)) {
-      return;
-    }
+  const filteredAccounts = useMemo(() => {
+    if (!accSearch.trim()) return officialAccounts;
+    const q = accSearch.toLowerCase();
+    return officialAccounts.filter(
+      (a) =>
+        a.instansi.toLowerCase().includes(q) ||
+        a.platform.toLowerCase().includes(q) ||
+        a.akun.toLowerCase().includes(q)
+    );
+  }, [officialAccounts, accSearch]);
 
-    setDeletingRespId("bulk");
-    try {
-      const res = await fetch("/api/responses", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: flaggedIds }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Gagal menghapus data massal.");
-      }
-      setRespList((prev) => prev.filter((item) => !flaggedIds.includes(item.id)));
-      setToast({ message: `Berhasil membersihkan ${flaggedIds.length} respons tidak relevan.`, type: "success" });
-      setTimeout(() => setToast(null), 4000);
-    } catch (err) {
-      alert("Gagal membersihkan: " + err.message);
-    } finally {
-      setDeletingRespId(null);
-    }
-  };
+  const pagedAccounts = useMemo(() => {
+    const start = (accPage - 1) * ACC_PER_PAGE;
+    return filteredAccounts.slice(start, start + ACC_PER_PAGE);
+  }, [filteredAccounts, accPage]);
 
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } catch {}
-    document.cookie = "surveiai_admin_demo=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-    router.push("/login");
-    router.refresh();
-  };
+  const totalAccPages = Math.ceil(filteredAccounts.length / ACC_PER_PAGE) || 1;
 
   return (
     <div className={s.appFrame}>
-      {/* ================= SIDEBAR ================= */}
+      {/* SIDEBAR */}
       <aside className={s.sidebar}>
         <div className={s.sideHead}>
-          <Link href="/" className={s.sideBrand}>
-            <Logo size={32} />
+          <div className={s.sideBrand}>
+            <Logo size={28} />
             <div>
-              <strong>Survei AI HST</strong>
-              <small>Diskominfo SP · 2026</small>
+              <strong>Survei Medsos HST</strong>
+              <small>Pemkab HST · Periode 2026</small>
             </div>
-          </Link>
+          </div>
           <div className={s.statusBadgeRow}>
-            {isSampleData && <span className="badge warn" style={{ fontSize: "0.7rem", padding: "2px 8px" }}>Simulasi Data</span>}
-            {isLiveDb && <span className="badge" style={{ fontSize: "0.7rem", padding: "2px 8px" }}>Supabase DB</span>}
+            <span className={`badge ${isLiveDb ? "" : "accent"}`}>
+              {isLiveDb ? "● Supabase Live" : isSampleData ? "Demo Sintetis" : "● Penyimpanan Lokal"}
+            </span>
           </div>
         </div>
 
-
-        {/* NAV MENU */}
-        <nav className={s.sideNav}>
-          <p className={s.navSectionLabel}>HALAMAN INFORMASI</p>
-          {MENU_ITEMS.map((item) => {
-            const active = activePage === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActivePage(item.id)}
-                className={`${s.navBtn} ${active ? s.navBtnActive : ""}`}
-              >
-                <span className={s.navIcon}>{item.icon}</span>
-                <span className={s.navText}>
-                  <span className={s.navTitle}>{item.label}</span>
-                  <span className={s.navDesc}>{item.desc}</span>
-                </span>
-                {active && <span className={s.navActivePip} />}
-              </button>
-            );
-          })}
+        <nav className={s.sideNav} aria-label="Menu Dasbor">
+          <span className={s.navSectionLabel}>PEMANTAUAN RESMI</span>
+          {MENU_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`${s.navBtn} ${activePage === item.id ? s.navBtnActive : ""}`}
+              onClick={() => setActivePage(item.id)}
+            >
+              <span className={s.navIcon}>{item.icon}</span>
+              <div>
+                <strong className={s.navTitle}>{item.label}</strong>
+                <small className={s.navDesc}>{item.desc}</small>
+              </div>
+            </button>
+          ))}
         </nav>
 
-        {/* SIDEBAR FOOTER */}
         <div className={s.sideFoot}>
-          <div className={s.userCard}>
-            <span className={s.userDot} />
-            <div className={s.userInfo}>
-              <strong className="xs">{userEmail.split("@")[0]}</strong>
-              <span className="xs faint">{userEmail}</span>
-            </div>
-            <button onClick={handleLogout} className={s.iconBtn} title="Keluar / Logout">
-              ✕
-            </button>
-          </div>
-          <div className={s.sideFootActions}>
-            <Link href="/" className="small muted">
-              ← Kembali ke Beranda
-            </Link>
-          </div>
-        </div>
-      </aside>
-
-      {/* ================= MAIN PANE ================= */}
-      <div className={s.mainPane}>
-        {/* TOP TOOLBAR */}
-        <header className={s.headerBar}>
-          <div className={s.pageHeading}>
-            <h2>{MENU_ITEMS.find((m) => m.id === activePage)?.label}</h2>
-            <p className="xs muted">
-              Pemerintah Kabupaten Hulu Sungai Tengah · {filtered.length} responden terfilter
-            </p>
-          </div>
-
-          {/* GLOBAL FILTERS */}
-          <div className={s.toolbarFilters}>
-            <div className={s.filterField}>
-              <span className="xs faint">Perangkat Daerah:</span>
-              <select
-                className="select"
-                value={selectedPd}
-                onChange={(e) => {
-                  setSelectedPd(e.target.value);
-                  setRespPage(1);
-                }}
-                style={{ padding: "6px 30px 6px 10px", fontSize: "0.82rem", minWidth: 200 }}
-              >
-                <option value="all">Semua Perangkat Daerah ({pdList.length})</option>
-                {pdList.map((pd) => (
-                  <option key={pd.id} value={String(pd.id)}>
-                    {pd.nama}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className={s.filterField}>
-              <span className="xs faint">Klaster:</span>
-              <select
-                className="select"
-                value={selectedCluster}
-                onChange={(e) => {
-                  setSelectedCluster(e.target.value);
-                  setRespPage(1);
-                }}
-                style={{ padding: "6px 30px 6px 10px", fontSize: "0.82rem" }}
-              >
-                <option value="all">Semua Klaster</option>
-                <option value="kebijakan">1. Kebijakan</option>
-                <option value="teknis">2. Teknis</option>
-                <option value="pelaksana">3. Pelaksana</option>
-              </select>
-            </div>
-
-            <ThemeToggle compact />
-
-            <a href="/api/export" className="btn btn-primary btn-sm" id="btn-export-csv">
+          <div className="row gap-2" style={{ justifyContent: "space-between", alignItems: "center" }}>
+            <ThemeToggle />
+            <a href="/api/export" className="btn btn-primary btn-sm" download>
               ⬇ Ekspor CSV
             </a>
           </div>
+          <p className="xs faint" style={{ marginTop: "10px", textAlign: "center" }}>
+            {userEmail}
+          </p>
+        </div>
+      </aside>
+
+      {/* MAIN PANE */}
+      <main className={s.mainPane}>
+        {/* TOP FILTER BAR */}
+        <header className={s.topBar}>
+          <div className="row gap-2" style={{ alignItems: "center" }}>
+            <span className="small muted">Filter Wilayah:</span>
+            <select
+              className="select"
+              value={selectedKecamatan}
+              onChange={(e) => {
+                setSelectedKecamatan(e.target.value);
+                setRespPage(1);
+              }}
+              style={{ fontSize: "0.85rem", padding: "6px 12px", minWidth: "170px" }}
+            >
+              <option value="all">Semua Wilayah ({metrics.total})</option>
+              {kecamatanList.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.nama}
+                </option>
+              ))}
+            </select>
+
+            <span className="small muted" style={{ marginLeft: "12px" }}>Klaster:</span>
+            <select
+              className="select"
+              value={selectedKlaster}
+              onChange={(e) => {
+                setSelectedKlaster(e.target.value);
+                setRespPage(1);
+              }}
+              style={{ fontSize: "0.85rem", padding: "6px 12px" }}
+            >
+              <option value="all">Semua Klaster</option>
+              <option value="1">Klaster 1 (Follower Akun Resmi)</option>
+              <option value="2">Klaster 2 (Pernah Melihat)</option>
+              <option value="3">Klaster 3 (Belum Pernah / Non-Medsos)</option>
+            </select>
+          </div>
+
+          <div className="row gap-2">
+            <Link href="/" className="btn btn-ghost btn-sm">
+              Beranda
+            </Link>
+            <Link href="/survei" className="btn btn-ghost btn-sm">
+              Formulir Survei
+            </Link>
+          </div>
         </header>
 
-        {/* SCREEN-FITTED VIEW CONTAINER */}
-        <main className={s.viewContainer}>
-          {!metrics ? (
-            <div className={`card ${s.emptyCard}`}>
-              <p>Tidak ada data responden pada filter yang dipilih.</p>
-            </div>
-          ) : (
-            <>
-              {/* ================= HALAMAN RESUME: SEMUA 16 INDIKATOR KAK ================= */}
-              {activePage === "resume" && (
-                <div className={s.screenGridResume}>
-                  {/* PILAR 1: ADOPSI & PEMANFAATAN AI (I-01 s/d I-05) */}
-                  <div className={`card ${s.pillarCard}`}>
-                    <div className={s.pillarHead}>
-                      <span className="badge">Pilar 1 · Pemanfaatan</span>
-                      <h4>Tingkat Adopsi & Use-Case</h4>
-                    </div>
-                    <div className={s.pillarMetrics}>
-                      <div className={s.metricLine}>
-                        <span className="small"><strong>I-01</strong> Pernah Menggunakan AI:</span>
-                        <span className="small bold" style={{ color: "var(--primary)" }}>{metrics.i01}%</span>
-                      </div>
-                      <div className={s.metricLine}>
-                        <span className="small"><strong>I-02</strong> Pengguna Rutin (Harian/Mingguan):</span>
-                        <span className="small bold" style={{ color: "var(--accent)" }}>{metrics.i02}%</span>
-                      </div>
-                      <div className={s.metricLine}>
-                        <span className="small"><strong>I-03</strong> Aplikasi Terpopuler:</span>
-                        <span className="xs muted">ChatGPT, Gemini, Copilot, Canva</span>
-                      </div>
-                      <div className={s.metricLine}>
-                        <span className="small"><strong>I-04</strong> Tugas Dinas Dominan:</span>
-                        <span className="xs muted">Naskah Dinas & Analisis Data</span>
-                      </div>
-                      <div className={s.metricLine}>
-                        <span className="small"><strong>I-05</strong> Nilai Efisiensi & Kualitas:</span>
-                        <span className="small bold">4.2 / 5.0</span>
-                      </div>
-                    </div>
-                  </div>
+        {/* PANE CONTENT */}
+        <div className={s.paneBody}>
+          {/* 1. RESUME SEMUA INDIKATOR */}
+          {activePage === "resume" && (
+            <div className={s.gridFlow}>
+              <div className={`card ${s.kpiCard}`}>
+                <span className="xs faint">TOTAL RESPONDEN</span>
+                <strong className={s.bigStat}>{metrics.total}</strong>
+                <span className="xs muted">
+                  {metrics.pctUserMedsos.toFixed(1)}% pengguna media sosial aktif
+                </span>
+              </div>
 
-                  {/* PILAR 2: LITERASI AI PEGAWAI (I-06, I-07, I-08) */}
-                  <div className={`card ${s.pillarCard}`}>
-                    <div className={s.pillarHead}>
-                      <div className="row" style={{ justifyContent: "space-between" }}>
-                        <span className="badge accent">Pilar 2 · Literasi</span>
-                        <span className={`badge ${metrics.ilaCategory === "Tinggi" ? "" : "warn"}`}>{metrics.ilaCategory}</span>
-                      </div>
-                      <h4>Indeks Literasi AI (ILA)</h4>
-                    </div>
-                    <div className={s.pillarBigScore}>
-                      <span className={s.scoreBig}>{metrics.avgIla}</span>
-                      <div className="small">
-                        <strong>(I-08) Indeks Literasi Komposit</strong>
-                        <p className="xs muted">Rata-rata terbobot pemahaman, pengetahuan & sikap.</p>
-                      </div>
-                    </div>
-                    <div className={s.subScoreRow}>
-                      <div className={s.subScore}>
-                        <span className="xs faint">I-06 Pengetahuan</span>
-                        <strong>{metrics.avgIp}</strong>
-                      </div>
-                      <div className={s.subScore}>
-                        <span className="xs faint">I-07 Sikap Positif</span>
-                        <strong>{metrics.avgIs}</strong>
-                      </div>
-                      <div className={s.subScore}>
-                        <span className="xs faint">B1 Pemahaman Diri</span>
-                        <strong>{metrics.avgPd}</strong>
-                      </div>
-                    </div>
-                  </div>
+              <div className={`card ${s.kpiCard}`}>
+                <span className="xs faint">I-13 INDEKS EFEKTIVITAS MEDSOS (IEMS)</span>
+                <strong className={s.bigStat} style={{ color: "var(--primary)" }}>
+                  {metrics.avgIems.toFixed(1)}
+                  <small style={{ fontSize: "0.9rem" }}>/100</small>
+                </strong>
+                <span className="badge accent">{metrics.iemsCategory}</span>
+              </div>
 
-                  {/* PILAR 3: KEAMANAN INFORMASI & PDP (I-09 & I-10) */}
-                  <div className={`card ${s.pillarCard} ${s.pillarDanger}`}>
-                    <div className={s.pillarHead}>
-                      <span className="badge danger">Pilar 3 · Keamanan & PDP</span>
-                      <h4>Audit Kepatuhan Data</h4>
-                    </div>
-                    <div className={s.pillarMetrics}>
-                      <div className={s.metricHighlight} style={{ borderColor: metrics.i09 > 20 ? "var(--danger)" : "var(--warn)" }}>
-                        <span className="small"><strong>I-09</strong> Masukkan Data Sensitif:</span>
-                        <span className="small bold" style={{ color: metrics.i09 > 20 ? "var(--danger)" : "var(--warn)" }}>{metrics.i09}%</span>
-                      </div>
-                      <p className="xs muted">Persentase pegawai pernah input data pribadi warga/keuangan rahasia ke AI publik.</p>
-                      <div className={s.metricLine} style={{ marginTop: 6 }}>
-                        <span className="small"><strong>I-10</strong> Rutin Verifikasi Hasil AI:</span>
-                        <span className="small bold" style={{ color: "var(--primary)" }}>{metrics.i10}% Patuh</span>
-                      </div>
-                      <p className="xs faint">Memeriksa kebenaran keluaran sebelum dijadikan produk dinas.</p>
-                    </div>
-                  </div>
+              <div className={`card ${s.kpiCard}`}>
+                <span className="xs faint">I-08 INDEKS KUALITAS KONTEN (IKK)</span>
+                <strong className={s.bigStat}>{metrics.avgIkk.toFixed(1)}</strong>
+                <span className="badge">{metrics.ikkCategory}</span>
+              </div>
 
-                  {/* PILAR 4: KESIAPAN INFRASTRUKTUR & DATA (I-11 & I-13) */}
-                  <div className={`card ${s.pillarCard}`}>
-                    <div className={s.pillarHead}>
-                      <div className="row" style={{ justifyContent: "space-between" }}>
-                        <span className="badge accent">Pilar 4 · Infrastruktur</span>
-                        <span className={`badge ${metrics.ikidCategory === "Tinggi" ? "" : "warn"}`}>{metrics.ikidCategory}</span>
-                      </div>
-                      <h4>Kesiapan Fasilitas & Data (IKID)</h4>
-                    </div>
-                    <div className={s.pillarBigScore}>
-                      <span className={s.scoreBig} style={{ color: "#c4b5fd" }}>{metrics.avgIkid}</span>
-                      <div className="small">
-                        <strong>(I-13) Indeks Kesiapan Komposit</strong>
-                        <p className="xs muted">Kualitas internet kantor ({metrics.avgE1}) & komputer ({metrics.avgE2}).</p>
-                      </div>
-                    </div>
-                    <div className={s.metricLine} style={{ marginTop: 8 }}>
-                      <span className="small"><strong>I-11</strong> Tahu Pedoman Resmi AI:</span>
-                      <span className="small bold" style={{ color: "var(--warn)" }}>{metrics.i11}% Tahu</span>
-                    </div>
-                  </div>
+              <div className={`card ${s.kpiCard}`}>
+                <span className="xs faint">I-12 INDEKS KEPERCAYAAN (IKP)</span>
+                <strong className={s.bigStat}>{metrics.avgIkp.toFixed(1)}</strong>
+                <span className="badge">{metrics.ikpCategory}</span>
+              </div>
 
-                  {/* PILAR 5: HAMBATAN & PERSEPSI RISIKO (I-14 & I-15) */}
-                  <div className={`card ${s.pillarCard}`}>
-                    <div className={s.pillarHead}>
-                      <span className="badge warn">Pilar 5 · Risiko & Kendala</span>
-                      <h4>Hambatan Utama & Kekhawatiran</h4>
-                    </div>
-                    <div className={s.pillarMetrics}>
-                      <div className={s.metricLine}>
-                        <span className="small"><strong>I-14</strong> Hambatan Utama:</span>
-                        <span className="xs muted">Kurang Pelatihan & Belum Ada SOP</span>
-                      </div>
-                      <div className={s.metricLine}>
-                        <span className="small"><strong>I-15</strong> Rata-rata Skor Risiko:</span>
-                        <span className="small bold" style={{ color: "var(--warn)" }}>3.7 / 5.0</span>
-                      </div>
-                      <div className={s.miniRiskTags}>
-                        <span className="xs">Kebocoran: {metrics.riskAvgs.f2_1}</span>
-                        <span className="xs">Halusinasi: {metrics.riskAvgs.f2_2}</span>
-                        <span className="xs">Ketergantungan: {metrics.riskAvgs.f2_3}</span>
-                        <span className="xs">Plagiat: {metrics.riskAvgs.f2_4}</span>
-                      </div>
-                    </div>
+              {/* Matriks 4 Pilar Utama */}
+              <div className={`card ${s.fullCard}`}>
+                <div className={s.paneHead}>
+                  <span className="badge accent">Ringkasan Eksekutif</span>
+                  <h3>Pilar Indeks Efektivitas Media Sosial Pemkab HST</h3>
+                </div>
+                <div className={s.kpiGrid4}>
+                  <div className={s.subKpi}>
+                    <span className="xs muted">Kualitas Konten (IKK)</span>
+                    <h4>{metrics.avgIkk.toFixed(1)}</h4>
+                    <p className="xs faint">Kesesuaian & kejelasan materi</p>
                   </div>
-
-                  {/* PILAR 6: KESIAPAN BIMTEK & TINDAK LANJUT (I-12 & I-16) */}
-                  <div className={`card ${s.pillarCard}`}>
-                    <div className={s.pillarHead}>
-                      <span className="badge">Pilar 6 · Tindak Lanjut</span>
-                      <h4>Kapasitas SDM & Minat Bimtek</h4>
-                    </div>
-                    <div className={s.pillarMetrics}>
-                      <div className={s.metricHighlight} style={{ borderColor: "var(--primary)" }}>
-                        <span className="small"><strong>I-16</strong> Kesediaan Ikut Pelatihan AI:</span>
-                        <span className="small bold" style={{ color: "var(--primary)" }}>{metrics.i16}% Bersedia</span>
-                      </div>
-                      <div className={s.metricLine} style={{ marginTop: 6 }}>
-                        <span className="small"><strong>I-12</strong> Pernah Ikut Pelatihan Resmi:</span>
-                        <span className="small bold">{metrics.i12}%</span>
-                      </div>
-                      <p className="xs faint" style={{ marginTop: 4 }}>
-                        Rekomendasi Diskominfo SP: Segera adakan Bimbingan Teknis pemanfaatan AI aman berbasis klaster jabatan (Kebijakan, Teknis, Pelaksana).
-                      </p>
-                    </div>
+                  <div className={s.subKpi}>
+                    <span className="xs muted">Kepercayaan Publik (IKP)</span>
+                    <h4>{metrics.avgIkp.toFixed(1)}</h4>
+                    <p className="xs faint">Kebenaran & keandalan info</p>
+                  </div>
+                  <div className={s.subKpi}>
+                    <span className="xs muted">Skor Kepuasan (SK)</span>
+                    <h4>{metrics.avgSk.toFixed(1)}</h4>
+                    <p className="xs faint">Kepuasan sarana info Pemkab</p>
+                  </div>
+                  <div className={s.subKpi}>
+                    <span className="xs muted">Skor Manfaat (SM)</span>
+                    <h4>{metrics.avgSm.toFixed(1)}</h4>
+                    <p className="xs faint">Kemudahan akses layanan Pemkab</p>
                   </div>
                 </div>
-              )}
+              </div>
+            </div>
+          )}
 
-              {/* ================= HALAMAN: RESUME PERANGKAT DAERAH ================= */}
-              {activePage === "resume_pd" && (
-                <div className={`card ${s.tablePaneCard}`}>
-                  {/* SUMMARY CARDS */}
-                  <div className={s.pdSummaryRow}>
-                    <div className={s.pdSummaryCard}>
-                      <span className="xs faint">Total Pengisian</span>
-                      <strong style={{ color: "var(--primary)" }}>{pdStats.totalResp.toLocaleString("id-ID")} Respons</strong>
-                      <span className="xs muted">
-                        {pdStats.overallCoverage != null ? `Cakupan ${pdStats.overallCoverage}% dari total pegawai` : "Rata-rata " + pdStats.avgPerPd + " / OPD"}
-                      </span>
+          {/* 2. RESUME WILAYAH / KECAMATAN */}
+          {activePage === "resume_wilayah" && (
+            <div className={`card ${s.fullCard}`}>
+              <div className={s.paneHead}>
+                <span className="badge">Sebaran Geografis</span>
+                <h3>Partisipasi & Capaian Indeks Efektivitas Medsos per Wilayah</h3>
+              </div>
+              <div className={s.tableWrap}>
+                <table className={s.table}>
+                  <thead>
+                    <tr>
+                      <th>Wilayah / Kecamatan</th>
+                      <th>Kategori</th>
+                      <th>Jumlah Responden</th>
+                      <th>Porsi (%)</th>
+                      <th>Rata-rata Skor IEMS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {wilayahBreakdown.map((w) => (
+                      <tr key={w.id}>
+                        <td>
+                          <strong>{w.nama}</strong>
+                        </td>
+                        <td>
+                          <span className={`badge ${w.dalam_hst ? "" : "warn"}`}>
+                            {w.dalam_hst ? "Kabupaten HST" : "Luar HST"}
+                          </span>
+                        </td>
+                        <td>{w.count} responden</td>
+                        <td>{w.pctOfTotal}%</td>
+                        <td>
+                          <strong style={{ color: "var(--primary)" }}>{w.avgIems}</strong>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 3. RINGKASAN EKSEKUTIF */}
+          {activePage === "overview" && (
+            <div className={s.gridFlow}>
+              <div className={`card ${s.halfCard}`}>
+                <h4>Komponen Penilaian Kualitas Konten (C3.1 – C3.4)</h4>
+                <div className={s.barList}>
+                  <div className={s.barItem}>
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <span className="small">Kesesuaian Kebutuhan (C3.1)</span>
+                      <strong>{metrics.c3Subscores.c3_1.toFixed(1)} / 100</strong>
                     </div>
-                    <div className={s.pdSummaryCard}>
-                      <span className="xs faint">OPD Sudah Mengisi</span>
-                      <strong style={{ color: "var(--accent)" }}>
-                        {pdStats.filled} <small className="xs faint">/ {pdStats.totalPd}</small>
-                      </strong>
-                      <div className={s.barTrackCompact}>
-                        <div
-                          className={s.barFillCompact}
-                          style={{ width: `${pdStats.totalPd ? Math.round((pdStats.filled / pdStats.totalPd) * 100) : 0}%`, background: "var(--accent)" }}
-                        />
-                      </div>
-                    </div>
-                    <div className={s.pdSummaryCard}>
-                      <span className="xs faint">OPD Belum Mengisi</span>
-                      <strong style={{ color: pdStats.notFilled > 0 ? "var(--warn)" : "var(--primary)" }}>{pdStats.notFilled} Unit</strong>
-                      <button
-                        type="button"
-                        className={s.linkBtn}
-                        onClick={() => { setRpdStatus("belum"); setRpdPage(1); }}
-                      >
-                        Lihat daftar →
-                      </button>
-                    </div>
-                    <div className={s.pdSummaryCard}>
-                      <span className="xs faint">Rata-rata per OPD Terisi</span>
-                      <strong style={{ color: "#c4b5fd" }}>{pdStats.avgPerPd} Respons</strong>
-                      <span className="xs muted" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        Tertinggi: {pdStats.top[0] ? `${pdStats.top[0].kode || pdStats.top[0].nama} (${pdStats.top[0].total})` : "—"}
-                      </span>
-                    </div>
+                    <div className={s.barBg}><div className={s.barFill} style={{ width: `${metrics.c3Subscores.c3_1}%` }} /></div>
                   </div>
-
-                  {/* TOOLBAR */}
-                  <div className={s.crudToolbar}>
-                    <div className={s.crudFilters}>
-                      <input
-                        type="text"
-                        className="input"
-                        id="rpd-search"
-                        placeholder="🔍 Cari nama atau kode OPD..."
-                        value={rpdSearch}
-                        onChange={(e) => { setRpdSearch(e.target.value); setRpdPage(1); }}
-                        style={{ minWidth: 230, fontSize: "0.82rem", padding: "6px 12px" }}
-                      />
-                      <div className="row gap-1">
-                        {[
-                          { v: "all", l: `Semua (${pdStats.totalPd})` },
-                          { v: "sudah", l: `✓ Sudah (${pdStats.filled})` },
-                          { v: "belum", l: `⏳ Belum (${pdStats.notFilled})` },
-                        ].map((o) => (
-                          <button
-                            key={o.v}
-                            type="button"
-                            id={`rpd-status-${o.v}`}
-                            className={`btn btn-sm ${rpdStatus === o.v ? (o.v === "belum" ? "btn-danger" : "btn-primary") : "btn-ghost"}`}
-                            style={{ fontSize: "0.75rem", padding: "4px 10px" }}
-                            onClick={() => { setRpdStatus(o.v); setRpdPage(1); }}
-                          >
-                            {o.l}
-                          </button>
-                        ))}
-                      </div>
-                      <select
-                        className="select"
-                        id="rpd-sort"
-                        value={rpdSort}
-                        onChange={(e) => { setRpdSort(e.target.value); setRpdPage(1); }}
-                        style={{ fontSize: "0.82rem", padding: "6px 28px 6px 10px" }}
-                      >
-                        <option value="terbanyak">Urut: Pengisian Terbanyak</option>
-                        <option value="tersedikit">Urut: Pengisian Tersedikit</option>
-                        <option value="cakupan">Urut: Cakupan Tertinggi</option>
-                        <option value="nama">Urut: Nama (A–Z)</option>
-                        <option value="urutan">Urut: Urutan Master</option>
-                      </select>
+                  <div className={s.barItem}>
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <span className="small">Bahasa Mudah Dipahami (C3.2)</span>
+                      <strong>{metrics.c3Subscores.c3_2.toFixed(1)} / 100</strong>
                     </div>
-
-                    <div className="row" style={{ gap: 10 }}>
-                      <button type="button" className="btn btn-ghost btn-sm" id="btn-export-rpd" onClick={handleExportPdStats}>
-                        ⬇ Unduh Resume
-                      </button>
-                      <div className={s.pagingControls}>
-                        <span className="xs muted">
-                          Hal. {rpdPage} dari {totalRpdPages} ({filteredPdStats.length} OPD)
-                        </span>
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          disabled={rpdPage <= 1}
-                          onClick={() => setRpdPage((p) => Math.max(1, p - 1))}
-                        >
-                          ‹
-                        </button>
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          disabled={rpdPage >= totalRpdPages}
-                          onClick={() => setRpdPage((p) => Math.min(totalRpdPages, p + 1))}
-                        >
-                          ›
-                        </button>
-                      </div>
+                    <div className={s.barBg}><div className={s.barFill} style={{ width: `${metrics.c3Subscores.c3_2}%` }} /></div>
+                  </div>
+                  <div className={s.barItem}>
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <span className="small">Kecepatan & Selalu Baru (C3.3)</span>
+                      <strong>{metrics.c3Subscores.c3_3.toFixed(1)} / 100</strong>
                     </div>
+                    <div className={s.barBg}><div className={s.barFill} style={{ width: `${metrics.c3Subscores.c3_3}%` }} /></div>
                   </div>
-
-                  {/* TABLE */}
-                  <div className={s.tableContainer}>
-                    <table className={s.dataTable}>
-                      <thead>
-                        <tr>
-                          <th style={{ width: 44 }}>No</th>
-                          <th>Perangkat Daerah</th>
-                          <th style={{ width: 220 }}>Jumlah Pengisian</th>
-                          <th style={{ textAlign: "center" }}>Valid / Anomali</th>
-                          <th style={{ textAlign: "center" }}>Klaster (K / T / P)</th>
-                          <th style={{ textAlign: "right" }}>Cakupan</th>
-                          <th>Terakhir Mengisi</th>
-                          <th style={{ textAlign: "center" }}>Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {paginatedPdStats.length === 0 ? (
-                          <tr>
-                            <td colSpan={8} style={{ textAlign: "center", padding: "40px 16px" }} className="muted">
-                              Tidak ada Perangkat Daerah yang sesuai filter.
-                            </td>
-                          </tr>
-                        ) : (
-                          paginatedPdStats.map((r, idx) => {
-                            const barPct = pdStats.maxTotal ? Math.round((r.total / pdStats.maxTotal) * 100) : 0;
-                            return (
-                              <tr key={r.id}>
-                                <td className="xs faint">{(rpdPage - 1) * RPD_PER_PAGE + idx + 1}</td>
-                                <td>
-                                  <strong className="small">{r.nama}</strong>
-                                  <div className="row gap-1" style={{ marginTop: 3 }}>
-                                    <span className="badge accent" style={{ fontSize: "0.66rem", padding: "1px 6px" }}>{r.kode || "—"}</span>
-                                    <span className="xs faint">{r.kelompok}</span>
-                                    {r.aktif === false && <span className="badge warn" style={{ fontSize: "0.66rem", padding: "1px 6px" }}>Non-Aktif</span>}
-                                  </div>
-                                </td>
-                                <td>
-                                  <div className={s.countCell}>
-                                    <strong className={s.countValue} style={{ color: r.total ? "var(--text)" : "var(--text-3, var(--text-2))" }}>
-                                      {r.total}
-                                    </strong>
-                                    <div className={s.barTrackCompact} style={{ flex: 1 }}>
-                                      <div className={s.barFillCompact} style={{ width: `${barPct}%` }} />
-                                    </div>
-                                  </div>
-                                </td>
-                                <td style={{ textAlign: "center" }}>
-                                  {r.total === 0 ? (
-                                    <span className="badge warn" style={{ fontSize: "0.7rem" }}>Belum Mengisi</span>
-                                  ) : (
-                                    <span className="small">
-                                      <strong style={{ color: "var(--primary)" }}>{r.valid}</strong>
-                                      <span className="faint"> / </span>
-                                      <strong style={{ color: r.flagged ? "var(--danger)" : "var(--text-2)" }}>{r.flagged}</strong>
-                                    </span>
-                                  )}
-                                </td>
-                                <td style={{ textAlign: "center" }}>
-                                  <span className="small" title="Kebijakan / Teknis / Pelaksana">
-                                    {r.kebijakan} / {r.teknis} / {r.pelaksana}
-                                  </span>
-                                </td>
-                                <td style={{ textAlign: "right" }}>
-                                  {r.coverage != null ? (
-                                    <span
-                                      className={`badge ${r.coverage >= 50 ? "" : r.coverage >= 20 ? "accent" : "warn"}`}
-                                      style={{ fontSize: "0.72rem" }}
-                                      title={`${r.total} dari ${r.jumlah_pegawai} pegawai`}
-                                    >
-                                      {r.coverage}%
-                                    </span>
-                                  ) : (
-                                    <span className="xs faint" title="Jumlah pegawai belum diisi di Master PD">—</span>
-                                  )}
-                                </td>
-                                <td className="xs muted">
-                                  {r.last ? new Date(r.last).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}
-                                </td>
-                                <td style={{ textAlign: "center" }}>
-                                  <button
-                                    type="button"
-                                    className={s.tableBtn}
-                                    disabled={r.total === 0}
-                                    title="Lihat resume indikator khusus OPD ini"
-                                    onClick={() => {
-                                      setSelectedPd(String(r.id));
-                                      setRespPage(1);
-                                      setActivePage("resume");
-                                    }}
-                                  >
-                                    🔎 Detail
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })
-                        )}
-                      </tbody>
-                    </table>
+                  <div className={s.barItem}>
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <span className="small">Tampilan Menarik (C3.4)</span>
+                      <strong>{metrics.c3Subscores.c3_4.toFixed(1)} / 100</strong>
+                    </div>
+                    <div className={s.barBg}><div className={s.barFill} style={{ width: `${metrics.c3Subscores.c3_4}%` }} /></div>
                   </div>
+                </div>
+              </div>
 
-                  <p className="xs faint">
-                    Statistik mengikuti filter Klaster di atas{selectedCluster !== "all" ? ` (${selectedCluster})` : ""} dan hanya menghitung responden yang memberikan persetujuan.
-                    Cakupan = jumlah pengisian ÷ jumlah pegawai (Master PD).
-                    {pdStats.unknownTotal > 0 && ` Terdapat ${pdStats.unknownTotal} respons dengan OPD tidak terdaftar di master.`}
+              <div className={`card ${s.halfCard}`}>
+                <h4>Indikator Partisipasi & Dampak</h4>
+                <div className={s.kpiGrid}>
+                  <div className={s.statBox}>
+                    <span className="xs muted">Pengikut Akun Resmi (I-03)</span>
+                    <h3>{metrics.pctPengikut.toFixed(1)}%</h3>
+                    <p className="xs faint">Responden mengikuti minimal 1 akun</p>
+                  </div>
+                  <div className={s.statBox}>
+                    <span className="xs muted">Tingkat Ketanggapan Aduan (I-10)</span>
+                    <h3>{metrics.pctTanggapan.toFixed(1)}%</h3>
+                    <p className="xs faint">Aduan masuk yang tertangani</p>
+                  </div>
+                  <div className={s.statBox}>
+                    <span className="xs muted">Kepuasan Tanggapan (I-11)</span>
+                    <h3>{metrics.avgKepuasanTanggapan.toFixed(1)}</h3>
+                    <p className="xs faint">Skor kecepatan & kejelasan</p>
+                  </div>
+                  <div className={s.statBox}>
+                    <span className="xs muted">Kesediaan Rekomendasi (I-14)</span>
+                    <h3>{metrics.pctRekomendasi.toFixed(1)}%</h3>
+                    <p className="xs faint">Ajak keluarga/teman mengikuti</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 4. PLATFORM & SUMBER INFORMASI */}
+          {activePage === "platform" && (
+            <div className={s.gridFlow}>
+              <div className={`card ${s.halfCard}`}>
+                <h4>Sebaran Platform Medsos Digunakan (B1)</h4>
+                <div className={s.barList}>
+                  {Object.entries(metrics.platformCounts).map(([key, count]) => {
+                    const pct = metrics.total > 0 ? (count / metrics.total) * 100 : 0;
+                    return (
+                      <div key={key} className={s.barItem}>
+                        <div className="row" style={{ justifyContent: "space-between" }}>
+                          <span className="small capitalize">{key}</span>
+                          <strong>{count} ({pct.toFixed(1)}%)</strong>
+                        </div>
+                        <div className={s.barBg}><div className={s.barFill} style={{ width: `${pct}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className={`card ${s.halfCard}`}>
+                <h4>Sumber Info Pemerintah Paling Dipercaya (B4)</h4>
+                <div className={s.barList}>
+                  {Object.entries(metrics.sumberPercayaCounts).map(([key, count]) => {
+                    const pct = metrics.total > 0 ? (count / metrics.total) * 100 : 0;
+                    return (
+                      <div key={key} className={s.barItem}>
+                        <div className="row" style={{ justifyContent: "space-between" }}>
+                          <span className="small capitalize">{key.replace(/_/g, " ")}</span>
+                          <strong>{count} ({pct.toFixed(1)}%)</strong>
+                        </div>
+                        <div className={s.barBg}><div className={s.barFill} style={{ width: `${pct}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 5. KUALITAS & RELEVANSI KONTEN */}
+          {activePage === "content" && (
+            <div className={s.gridFlow}>
+              <div className={`card ${s.halfCard}`}>
+                <h4>Jenis Informasi Paling Dibutuhkan Warga (C2)</h4>
+                <div className={s.barList}>
+                  {Object.entries(metrics.infoDibutuhkanCounts).map(([key, count]) => {
+                    const pct = metrics.klaster12 > 0 ? (count / metrics.klaster12) * 100 : 0;
+                    return (
+                      <div key={key} className={s.barItem}>
+                        <div className="row" style={{ justifyContent: "space-between" }}>
+                          <span className="small capitalize">{key.replace(/_/g, " ")}</span>
+                          <strong>{count} pemilih ({pct.toFixed(1)}%)</strong>
+                        </div>
+                        <div className={s.barBg}><div className={s.barFill} style={{ width: `${pct}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className={`card ${s.halfCard}`}>
+                <h4>Frekuensi Melihat Konten Pemkab (C1)</h4>
+                <div className={s.statBox} style={{ marginBottom: "1rem" }}>
+                  <span className="xs muted">Pengakses Rutin (Harian / Mingguan)</span>
+                  <h3>{metrics.pctRutin.toFixed(1)}%</h3>
+                  <p className="xs faint">{metrics.rutinUsers} dari {metrics.klaster12} responden terpapar</p>
+                </div>
+                <div className={s.noticeBox}>
+                  <strong>Indeks Kualitas Konten: {metrics.avgIkk.toFixed(1)} / 100 ({metrics.ikkCategory})</strong>
+                  <p className="xs muted" style={{ marginTop: "4px" }}>
+                    Menggambarkan persepsi masyarakat terhadap relevansi, kemudahan bahasa, aktualitas, dan daya tarik visual informasi Pemkab HST.
                   </p>
                 </div>
-              )}
-
-              {/* ================= HALAMAN 1: RINGKASAN EKSEKUTIF ================= */}
-              {activePage === "overview" && (
-                <div className={s.screenGridOverview}>
-                  {/* KPI ROW AT TOP */}
-                  <div className={s.kpiBar}>
-                    <div className={`card ${s.kpiItem}`}>
-                      <div className="row" style={{ justifyContent: "space-between" }}>
-                        <span className="xs faint">I-01 ADOPSI AI</span>
-                        <span className="badge">Total</span>
-                      </div>
-                      <div className={s.kpiValue}>{metrics.i01}%</div>
-                      <span className="xs muted">{metrics.userCount} dari {metrics.total} pegawai</span>
-                    </div>
-
-                    <div className={`card ${s.kpiItem}`}>
-                      <div className="row" style={{ justifyContent: "space-between" }}>
-                        <span className="xs faint">I-02 PENGGUNA RUTIN</span>
-                        <span className="badge accent">Aktif</span>
-                      </div>
-                      <div className={s.kpiValue} style={{ color: "var(--accent)" }}>{metrics.i02}%</div>
-                      <span className="xs muted">{metrics.routineUsers} pegawai harian/mingguan</span>
-                    </div>
-
-                    <div className={`card ${s.kpiItem}`}>
-                      <div className="row" style={{ justifyContent: "space-between" }}>
-                        <span className="xs faint">I-08 LITERASI AI (ILA)</span>
-                        <span className={`badge ${metrics.ilaCategory === "Tinggi" ? "" : "warn"}`}>
-                          {metrics.ilaCategory}
-                        </span>
-                      </div>
-                      <div className={s.kpiValue} style={{ color: "var(--primary)" }}>
-                        {metrics.avgIla} <small className="xs faint">/ 100</small>
-                      </div>
-                      <span className="xs muted">Pengetahuan {metrics.avgIp} · Sikap {metrics.avgIs}</span>
-                    </div>
-
-                    <div className={`card ${s.kpiItem}`}>
-                      <div className="row" style={{ justifyContent: "space-between" }}>
-                        <span className="xs faint">I-13 KESIAPAN DATA (IKID)</span>
-                        <span className={`badge ${metrics.ikidCategory === "Tinggi" ? "" : "warn"}`}>
-                          {metrics.ikidCategory}
-                        </span>
-                      </div>
-                      <div className={s.kpiValue} style={{ color: "#c4b5fd" }}>
-                        {metrics.avgIkid} <small className="xs faint">/ 100</small>
-                      </div>
-                      <span className="xs muted">Infrastruktur & perangkat kerja</span>
-                    </div>
-                  </div>
-
-                  {/* TWO-COLUMN EXECUTIVE HIGHLIGHTS */}
-                  <div className={s.splitSection}>
-                    {/* LEFT: SECURITY & RISK ALERT */}
-                    <div className={`card ${s.paneCard}`}>
-                      <div className={s.paneHead}>
-                        <span className="badge danger">⚠️ Evaluasi Keamanan Informasi</span>
-                        <h4>Kepatuhan Privasi & Verifikasi Hasil</h4>
-                      </div>
-                      <div className={s.compactAlertList}>
-                        <div className={s.alertRow}>
-                          <div className={s.alertBigNumber} style={{ color: metrics.i09 > 20 ? "var(--danger)" : "var(--warn)" }}>
-                            {metrics.i09}%
-                          </div>
-                          <div>
-                            <strong>(I-09) Pengguna Memasukkan Data Sensitif</strong>
-                            <p className="xs muted">Pernah mengunggah NIK/nama warga, data keuangan belum rilis, atau kredensial ke AI publik.</p>
-                          </div>
-                        </div>
-
-                        <div className={s.alertRow}>
-                          <div className={s.alertBigNumber} style={{ color: "var(--primary)" }}>
-                            {metrics.i10}%
-                          </div>
-                          <div>
-                            <strong>(I-10) Rutin Melakukan Verifikasi Keluaran AI</strong>
-                            <p className="xs muted">Pegawai yang selalu/sering memeriksa ulang kebenaran hasil AI sebelum dipakai dinas.</p>
-                          </div>
-                        </div>
-
-                        <div className={s.alertRow}>
-                          <div className={s.alertBigNumber} style={{ color: "var(--warn)" }}>
-                            {metrics.i11}%
-                          </div>
-                          <div>
-                            <strong>(I-11) Mengetahui Regulasi / Pedoman Pemda</strong>
-                            <p className="xs muted">Pegawai yang telah menerima sosialisasi aturan pemanfaatan AI resmi.</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* RIGHT: TOP ADOPTION & BIMTEK READINESS */}
-                    <div className={`card ${s.paneCard}`}>
-                      <div className={s.paneHead}>
-                        <span className="badge accent">Ringkasan Kebutuhan</span>
-                        <h4>Arah Program & Kapasitas SDM</h4>
-                      </div>
-                      <div className={s.quickStatsGrid}>
-                        <div className={s.statBox}>
-                          <span className="xs faint">Kesediaan Ikut Bimtek (I-16)</span>
-                          <div className={s.statBoxVal} style={{ color: "var(--primary)" }}>{metrics.i16}%</div>
-                          <span className="xs muted">Siap meningkatkan literasi keamanan</span>
-                        </div>
-                        <div className={s.statBox}>
-                          <span className="xs faint">Pernah Ikut Pelatihan (I-12)</span>
-                          <div className={s.statBoxVal}>{metrics.i12}%</div>
-                          <span className="xs muted">Gap kompetensi: {100 - metrics.i12}% belum pelatihan</span>
-                        </div>
-                        <div className={s.statBox}>
-                          <span className="xs faint">Persepsi Hemat Waktu (C5)</span>
-                          <div className={s.statBoxVal} style={{ color: "var(--accent)" }}>4.2 / 5.0</div>
-                          <span className="xs muted">Mayoritas merasa sangat terbantu</span>
-                        </div>
-                        <div className={s.statBox}>
-                          <span className="xs faint">Kualitas Hasil AI (C6)</span>
-                          <div className={s.statBoxVal} style={{ color: "#7ff5dc" }}>4.1 / 5.0</div>
-                          <span className="xs muted">Keluaran AI dinilai tepat & berguna</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* ================= HALAMAN 2: POLA & APLIKASI AI ================= */}
-              {activePage === "adoption" && (
-                <div className={s.screenGridTwoCol}>
-                  {/* LEFT: TOP APPS */}
-                  <div className={`card ${s.paneCard}`}>
-                    <div className={s.paneHead}>
-                      <span className="badge">Indikator I-03</span>
-                      <h4>Aplikasi AI Paling Banyak Digunakan</h4>
-                    </div>
-                    <div className={s.barsScrollCompact}>
-                      {OPT.C2.filter((o) => o.v !== "lainnya").map((o) => {
-                        const count = metrics.appCounts[o.v] || 0;
-                        const pct = metrics.userCount ? Math.round((count / metrics.userCount) * 100) : 0;
-                        return (
-                          <div key={o.v} className={s.barItemCompact}>
-                            <div className={s.barHeader}>
-                              <span className="small">{o.l}</span>
-                              <span className="small bold">{pct}% ({count})</span>
-                            </div>
-                            <div className={s.barTrackCompact}>
-                              <div className={s.barFillCompact} style={{ width: `${pct}%` }} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* RIGHT: USE CASES & ACCOUNTS */}
-                  <div className={`card ${s.paneCard}`}>
-                    <div className={s.paneHead}>
-                      <span className="badge accent">Indikator I-04</span>
-                      <h4>Tugas Kedinasan yang Memanfaatkan AI</h4>
-                    </div>
-                    <div className={s.barsScrollCompact}>
-                      {OPT.C4.filter((o) => o.v !== "lainnya").map((o) => {
-                        const count = metrics.taskCounts[o.v] || 0;
-                        const pct = metrics.userCount ? Math.round((count / metrics.userCount) * 100) : 0;
-                        return (
-                          <div key={o.v} className={s.barItemCompact}>
-                            <div className={s.barHeader}>
-                              <span className="small">{o.l}</span>
-                              <span className="small bold">{pct}%</span>
-                            </div>
-                            <div className={s.barTrackCompact}>
-                              <div className={s.barFillCompact} style={{ width: `${pct}%`, background: "var(--accent)" }} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
-                      <p className="xs faint" style={{ marginBottom: 8 }}>DISTRIBUSI JENIS AKUN (C3):</p>
-                      <div className="row gap-2" style={{ flexWrap: "wrap" }}>
-                        {OPT.C3.map((o) => {
-                          const count = metrics.accountCounts[o.v] || 0;
-                          const pct = metrics.userCount ? Math.round((count / metrics.userCount) * 100) : 0;
-                          return (
-                            <div key={o.v} className={s.tagBox}>
-                              <span className="xs muted">{o.l}:</span>
-                              <strong className="xs">{pct}%</strong>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* ================= HALAMAN 3: KEAMANAN & RISIKO ================= */}
-              {activePage === "security" && (
-                <div className={s.screenGridTwoCol}>
-                  <div className={`card ${s.paneCard}`}>
-                    <div className={s.paneHead}>
-                      <span className="badge danger">Analisis Risiko (I-15)</span>
-                      <h4>Skor Kekhawatiran terhadap Risiko AI</h4>
-                      <p className="xs muted">Skala 1 = Sangat tidak khawatir, 5 = Sangat khawatir</p>
-                    </div>
-                    <div className={s.riskCardGrid}>
-                      <div className={s.riskTile}>
-                        <span className={s.riskBigScore}>{metrics.riskAvgs.f2_1}</span>
-                        <div className="small">
-                          <strong>Kebocoran Dokumen / Data Pribadi (F2.1)</strong>
-                          <p className="xs muted">Kekhawatiran tertinggi terkait UU Perlindungan Data Pribadi.</p>
-                        </div>
-                      </div>
-                      <div className={s.riskTile}>
-                        <span className={s.riskBigScore}>{metrics.riskAvgs.f2_2}</span>
-                        <div className="small">
-                          <strong>Hasil Keliru Terbawa ke Kebijakan (F2.2)</strong>
-                          <p className="xs muted">Risiko halusinasi AI yang masuk dalam naskah dinas resmi.</p>
-                        </div>
-                      </div>
-                      <div className={s.riskTile}>
-                        <span className={s.riskBigScore}>{metrics.riskAvgs.f2_3}</span>
-                        <div className="small">
-                          <strong>Ketergantungan Berlebihan Pegawai (F2.3)</strong>
-                          <p className="xs muted">Penurunan kemampuan analisis kritis mandiri.</p>
-                        </div>
-                      </div>
-                      <div className={s.riskTile}>
-                        <span className={s.riskBigScore}>{metrics.riskAvgs.f2_4}</span>
-                        <div className="small">
-                          <strong>Pelanggaran Hak Cipta / Plagiat (F2.4)</strong>
-                          <p className="xs muted">Isu orisinalitas konten dan akuntabilitas tulisan.</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className={`card ${s.paneCard}`}>
-                    <div className={s.paneHead}>
-                      <span className="badge">Kepatuhan Operasional</span>
-                      <h4>Pedoman & Verifikasi Mandiri</h4>
-                    </div>
-                    <div className={s.auditList}>
-                      <div className={s.auditItem}>
-                        <div>
-                          <strong>Verifikasi Keluaran AI (I-10)</strong>
-                          <p className="xs muted">{metrics.i10}% pengguna rutin memverifikasi kebenaran sebelum memakai dokumen.</p>
-                        </div>
-                        <span className="badge">{metrics.i10}% Patuh</span>
-                      </div>
-                      <div className={s.auditItem}>
-                        <div>
-                          <strong>Pemasukan Data Sensitif (I-09)</strong>
-                          <p className="xs muted">{metrics.i09}% pengguna pernah memasukkan data rahasia dinas ke AI gratisan.</p>
-                        </div>
-                        <span className={`badge ${metrics.i09 > 20 ? "danger" : "warn"}`}>{metrics.i09}% Berisiko</span>
-                      </div>
-                      <div className={s.auditItem}>
-                        <div>
-                          <strong>Kebutuhan Pedoman Resmi (B3.2)</strong>
-                          <p className="xs muted">96% pegawai setuju perlunya Surat Edaran / SOP resmi dari Bupati HST.</p>
-                        </div>
-                        <span className="badge accent">Sangat Dibutuhkan</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* ================= HALAMAN 4: KESIAPAN & HAMBATAN ================= */}
-              {activePage === "infrastructure" && (
-                <div className={s.screenGridTwoCol}>
-                  {/* LEFT: HAMBATAN ADOPSI */}
-                  <div className={`card ${s.paneCard}`}>
-                    <div className={s.paneHead}>
-                      <span className="badge warn">Indikator I-14</span>
-                      <h4>Hambatan Utama Pemanfaatan AI</h4>
-                    </div>
-                    <div className={s.barsScrollCompact}>
-                      {OPT.F1.filter((o) => o.v !== "lainnya" && o.v !== "tidak_ada").map((o) => {
-                        const count = metrics.obstacleCounts[o.v] || 0;
-                        const pct = Math.round((count / metrics.total) * 100);
-                        return (
-                          <div key={o.v} className={s.barItemCompact}>
-                            <div className={s.barHeader}>
-                              <span className="small">{o.l}</span>
-                              <span className="small bold">{pct}%</span>
-                            </div>
-                            <div className={s.barTrackCompact}>
-                              <div className={s.barFillCompact} style={{ width: `${pct}%`, background: "var(--warn)" }} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* RIGHT: KESIAPAN TEKNIS */}
-                  <div className={`card ${s.paneCard}`}>
-                    <div className={s.paneHead}>
-                      <span className="badge accent">Kesiapan Infrastruktur (IKID)</span>
-                      <h4>Fasilitas Kerja & Pengelolaan Data</h4>
-                    </div>
-                    <div className={s.quickStatsGrid} style={{ gridTemplateColumns: "1fr 1fr" }}>
-                      <div className={s.statBox}>
-                        <span className="xs faint">Kualitas Internet (E1)</span>
-                        <div className={s.statBoxVal}>{metrics.avgE1} / 5.0</div>
-                        <span className="xs muted">Konektivitas cloud kantor</span>
-                      </div>
-                      <div className={s.statBox}>
-                        <span className="xs faint">Kecukupan Komputer (E2)</span>
-                        <div className={s.statBoxVal}>{metrics.avgE2} / 5.0</div>
-                        <span className="xs muted">Ketersediaan PC / Laptop</span>
-                      </div>
-                    </div>
-
-                    <div style={{ marginTop: 18 }}>
-                      <p className="xs faint" style={{ marginBottom: 10 }}>KONDISI PENGELOLAAN DATA UNIT KERJA (E3):</p>
-                      <div className="stack gap-2">
-                        {OPT.E3.map((o) => {
-                          const count = metrics.e3Counts[o.v] || 0;
-                          const pct = Math.round((count / metrics.total) * 100);
-                          return (
-                            <div key={o.v} className={s.dataMgtRow}>
-                              <span className="xs muted">{o.l}</span>
-                              <span className="xs bold">{pct}%</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* ================= HALAMAN 5: 16 INDIKATOR KAK (PAGINATED TABEL) ================= */}
-              {activePage === "indicators" && (
-                <div className={`card ${s.tablePaneCard}`}>
-                  <div className={s.paneHeadRow}>
-                    <div>
-                      <h4>Tabel 16 Indikator Statistik Sektoral (KAK HST 2026)</h4>
-                      <p className="xs muted">Menampilkan 8 indikator per halaman agar pas 1 layar monitor</p>
-                    </div>
-                    <div className={s.pagingControls}>
-                      <span className="xs faint">Halaman {indPage} dari {Math.ceil(allIndicators.length / IND_PER_PAGE)}</span>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        disabled={indPage === 1}
-                        onClick={() => setIndPage((p) => Math.max(1, p - 1))}
-                      >
-                        ◀ Sebelumnya
-                      </button>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        disabled={indPage === Math.ceil(allIndicators.length / IND_PER_PAGE)}
-                        onClick={() => setIndPage((p) => Math.min(Math.ceil(allIndicators.length / IND_PER_PAGE), p + 1))}
-                      >
-                        Berikutnya ▶
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className={s.tableContainer}>
-                    <table className={s.dataTable}>
-                      <thead>
-                        <tr>
-                          <th style={{ width: 80 }}>Kode</th>
-                          <th>Nama Indikator</th>
-                          <th>Definisi / Rumus KAK</th>
-                          <th style={{ width: 200, textAlign: "right" }}>Hasil Capaian</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {paginatedIndicators.map((ind) => (
-                          <tr key={ind.code}>
-                            <td><strong>{ind.code}</strong></td>
-                            <td><span className="small bold">{ind.name}</span></td>
-                            <td><span className="xs muted">{ind.def}</span></td>
-                            <td style={{ textAlign: "right" }}>
-                              <span className={`badge ${ind.badge}`}>{ind.val}</span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {/* ================= HALAMAN 6: DATA MIKRO RESPONDEN (PAGINATED TABEL) ================= */}
-              {activePage === "responses" && (
-                <div className={`card ${s.tablePaneCard}`}>
-                  <div className={s.paneHeadRow}>
-                    <div className="row gap-2" style={{ alignItems: "center", flexWrap: "wrap" }}>
-                      <input
-                        className="input"
-                        placeholder="Cari OPD / masukan..."
-                        value={searchFilter}
-                        onChange={(e) => {
-                          setSearchFilter(e.target.value);
-                          setRespPage(1);
-                        }}
-                        style={{ width: 220, padding: "6px 12px", fontSize: "0.82rem" }}
-                      />
-
-                      {/* Filter Status Relevansi */}
-                      <div className="row gap-1">
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${validityFilter === "all" ? "btn-primary" : "btn-ghost"}`}
-                          style={{ fontSize: "0.75rem", padding: "4px 10px" }}
-                          onClick={() => { setValidityFilter("all"); setRespPage(1); }}
-                        >
-                          Semua ({filtered.length})
-                        </button>
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${validityFilter === "flagged" ? "btn-danger" : "btn-ghost"}`}
-                          style={{ fontSize: "0.75rem", padding: "4px 10px" }}
-                          onClick={() => { setValidityFilter("flagged"); setRespPage(1); }}
-                        >
-                          ⚠️ Terindikasi Anomali ({flaggedCount})
-                        </button>
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${validityFilter === "valid" ? "btn-primary" : "btn-ghost"}`}
-                          style={{ fontSize: "0.75rem", padding: "4px 10px" }}
-                          onClick={() => { setValidityFilter("valid"); setRespPage(1); }}
-                        >
-                          ✓ Valid ({filtered.length - flaggedCount})
-                        </button>
-                      </div>
-
-                      {flaggedCount > 0 && (
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          style={{ fontSize: "0.75rem", padding: "4px 10px", color: "#f87171", borderColor: "rgba(239, 68, 68, 0.4)" }}
-                          onClick={handleCleanAllFlagged}
-                          disabled={deletingRespId === "bulk"}
-                          title="Hapus sekaligus semua respon dengan indikasi durasi < 2m atau pola seragam"
-                        >
-                          {deletingRespId === "bulk" ? "Membersihkan…" : `🗑️ Bersihkan ${flaggedCount} Anomali`}
-                        </button>
-                      )}
-                    </div>
-
-                    <div className={s.pagingControls}>
-                      <span className="xs faint">Halaman {respPage} dari {totalRespPages}</span>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        disabled={respPage === 1}
-                        onClick={() => setRespPage((p) => Math.max(1, p - 1))}
-                      >
-                        ◀ Sebelumnya
-                      </button>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        disabled={respPage === totalRespPages}
-                        onClick={() => setRespPage((p) => Math.min(totalRespPages, p + 1))}
-                      >
-                        Berikutnya ▶
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className={s.tableContainer}>
-                    <table className={s.dataTable}>
-                      <thead>
-                        <tr>
-                          <th>Waktu</th>
-                          <th>Perangkat Daerah</th>
-                          <th>Klaster</th>
-                          <th>Penggunaan AI</th>
-                          <th>Platform Utama</th>
-                          <th>Validasi Durasi</th>
-                          <th>Saran / Masukan (F4)</th>
-                          <th style={{ textAlign: "center", width: 90 }}>Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {paginatedResponses.length === 0 ? (
-                          <tr>
-                            <td colSpan={8} style={{ textAlign: "center", padding: "48px 16px" }} className="muted">
-                              <div style={{ fontSize: "2rem", marginBottom: 8 }}>📋</div>
-                              <strong>Belum Ada Data Responden</strong>
-                              <p className="xs faint" style={{ marginTop: 4 }}>
-                                Survei belum dimulai atau belum ada isian yang masuk. Seluruh data mikro akan otomatis tampil di sini secara real-time saat responden mengirim kuesioner.
-                              </p>
-                            </td>
-                          </tr>
-                        ) : (
-                          paginatedResponses.map((r) => (
-                            <tr key={r.id}>
-                              <td className="xs faint">{new Date(r.created_at).toLocaleDateString("id-ID")}</td>
-                            <td><strong className="small">{pdMap[r.a1_pd_id]?.nama || `OPD #${r.a1_pd_id}`}</strong></td>
-                            <td><span className="badge accent" style={{ fontSize: "0.72rem" }}>{labelOf("A2", r.a2)}</span></td>
-                            <td className="small">{labelOf("C1", r.c1)}</td>
-                            <td className="small">{r.c2a ? labelOf("C2", r.c2a) : "—"}</td>
-                            <td>
-                              {r.flag_fast ? (
-                                <span className="badge danger" style={{ fontSize: "0.7rem" }}>Cepat (&lt;2m)</span>
-                              ) : r.flag_straightline ? (
-                                <span className="badge warn" style={{ fontSize: "0.7rem" }}>Seragam</span>
-                              ) : (
-                                <span className="badge" style={{ fontSize: "0.7rem" }}>Valid</span>
-                              )}
-                            </td>
-                            <td className="xs muted" style={{ maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              {r.f4 || "—"}
-                            </td>
-                            <td style={{ textAlign: "center" }}>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-sm"
-                                style={{
-                                  fontSize: "0.72rem",
-                                  padding: "3px 8px",
-                                  color: "#f87171",
-                                  borderColor: "rgba(239, 68, 68, 0.3)",
-                                }}
-                                onClick={() => handleDeleteResponse(r)}
-                                disabled={deletingRespId === r.id || deletingRespId === "bulk"}
-                                title="Hapus respon ini jika terindikasi tidak relevan atau data uji"
-                              >
-                                {deletingRespId === r.id ? "…" : "🗑️ Hapus"}
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {/* ================= HALAMAN: MASTER PERANGKAT DAERAH ================= */}
-              {activePage === "master_pd" && (
-                <div className={`card ${s.tablePaneCard}`}>
-                  {/* SUMMARY CARDS ROW */}
-                  <div className={s.pdSummaryRow}>
-                    <div className={s.pdSummaryCard}>
-                      <span className="xs faint">Total Instansi Terdaftar</span>
-                      <strong style={{ color: "var(--primary)" }}>{pdList.length} Unit</strong>
-                    </div>
-                    <div className={s.pdSummaryCard}>
-                      <span className="xs faint">Instansi Aktif</span>
-                      <strong style={{ color: "var(--accent)" }}>{pdList.filter((p) => p.aktif).length} Aktif</strong>
-                    </div>
-                    <div className={s.pdSummaryCard}>
-                      <span className="xs faint">Total Estimasi Pegawai</span>
-                      <strong style={{ color: "#c4b5fd" }}>
-                        {totalPegawaiAll > 0 ? `${totalPegawaiAll.toLocaleString("id-ID")} ASN/Staf` : "— (Opsional)"}
-                      </strong>
-                    </div>
-                    <div className={s.pdSummaryCard}>
-                      <span className="xs faint">Kelompok Dominan</span>
-                      <strong className="small">Dinas & Kecamatan</strong>
-                    </div>
-                  </div>
-
-                  {/* TOOLBAR & FILTERS */}
-                  <div className={s.crudToolbar}>
-                    <div className={s.crudFilters}>
-                      <input
-                        type="text"
-                        className="input"
-                        placeholder="🔍 Cari nama atau kode unit kerja..."
-                        value={pdSearch}
-                        onChange={(e) => {
-                          setPdSearch(e.target.value);
-                          setPdPage(1);
-                        }}
-                        style={{ minWidth: 260, fontSize: "0.82rem", padding: "6px 12px" }}
-                      />
-                      <select
-                        className="select"
-                        value={pdGroupFilter}
-                        onChange={(e) => {
-                          setPdGroupFilter(e.target.value);
-                          setPdPage(1);
-                        }}
-                        style={{ fontSize: "0.82rem", padding: "6px 28px 6px 10px" }}
-                      >
-                        <option value="all">Semua Kelompok</option>
-                        <option value="Sekretariat">Sekretariat</option>
-                        <option value="Badan">Badan</option>
-                        <option value="Dinas">Dinas</option>
-                        <option value="Inspektorat">Inspektorat</option>
-                        <option value="Kecamatan">Kecamatan</option>
-                        <option value="UPT">UPT / RSUD</option>
-                        <option value="Lainnya">Lainnya / Vertikal</option>
-                      </select>
-                    </div>
-
-                    <div className="row" style={{ gap: 10 }}>
-                      <button
-                        onClick={handleOpenCreate}
-                        className="btn btn-primary btn-sm"
-                        id="btn-add-pd"
-                      >
-                        + Tambah Perangkat Daerah
-                      </button>
-                      <div className={s.pagingControls}>
-                        <span className="xs muted">
-                          Hal. {pdPage} dari {totalPdPages} ({filteredPdList.length} data)
-                        </span>
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          disabled={pdPage <= 1}
-                          onClick={() => setPdPage((p) => Math.max(1, p - 1))}
-                        >
-                          ‹
-                        </button>
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          disabled={pdPage >= totalPdPages}
-                          onClick={() => setPdPage((p) => Math.min(totalPdPages, p + 1))}
-                        >
-                          ›
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* TABLE VIEW */}
-                  <div className={s.tableContainer}>
-                    <table className={s.dataTable}>
-                      <thead>
-                        <tr>
-                          <th style={{ width: 50 }}>No</th>
-                          <th style={{ width: 110 }}>Kode</th>
-                          <th>Nama Resmi Perangkat Daerah</th>
-                          <th>Kelompok KAK</th>
-                          <th style={{ textAlign: "right" }}>Pegawai</th>
-                          <th style={{ textAlign: "center" }}>Status</th>
-                          <th style={{ textAlign: "center" }}>Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {paginatedPdList.map((pd, idx) => (
-                          <tr key={pd.id} style={{ opacity: pd.aktif ? 1 : 0.65 }}>
-                            <td className="xs faint">{(pdPage - 1) * PD_PER_PAGE + idx + 1}</td>
-                            <td>
-                              <span className="badge accent" style={{ fontSize: "0.72rem", letterSpacing: "0.02em" }}>
-                                {pd.kode || "—"}
-                              </span>
-                            </td>
-                            <td>
-                              <strong className="small">{pd.nama}</strong>
-                            </td>
-                            <td>
-                              <span className="badge" style={{ fontSize: "0.72rem" }}>
-                                {pd.kelompok}
-                              </span>
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              <span className="small bold">{pd.jumlah_pegawai != null ? pd.jumlah_pegawai : "—"}</span>
-                            </td>
-                            <td style={{ textAlign: "center" }}>
-                              <button
-                                onClick={() => handleToggleAktif(pd)}
-                                className={`badge ${pd.aktif ? "" : "warn"}`}
-                                style={{ cursor: "pointer", border: "none", fontSize: "0.72rem" }}
-                                title="Klik untuk mengubah status aktif/non-aktif"
-                              >
-                                {pd.aktif ? "✓ Aktif" : "✕ Non-Aktif"}
-                              </button>
-                            </td>
-                            <td style={{ textAlign: "center" }}>
-                              <div className={s.actionCell} style={{ justifyContent: "center" }}>
-                                <button
-                                  onClick={() => handleOpenEdit(pd)}
-                                  className={s.tableBtn}
-                                  title="Edit data instansi"
-                                >
-                                  ✏️ Edit
-                                </button>
-                                <button
-                                  onClick={() => handleDeletePd(pd)}
-                                  className={`${s.tableBtn} ${s.tableBtnDanger}`}
-                                  title="Hapus data instansi"
-                                >
-                                  🗑️ Hapus
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </main>
-      </div>
-
-      {/* TOAST ALERT */}
-      {toast && (
-        <div style={{
-          position: "fixed",
-          bottom: 24,
-          right: 24,
-          background: toast.type === "success" ? "rgba(16, 185, 129, 0.95)" : "rgba(239, 68, 68, 0.95)",
-          color: "#fff",
-          padding: "10px 18px",
-          borderRadius: 8,
-          boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
-          fontSize: "0.86rem",
-          fontWeight: 600,
-          zIndex: 9999,
-        }}>
-          {toast.message}
-        </div>
-      )}
-
-      {/* MODAL TAMBAH / EDIT PERANGKAT DAERAH */}
-      {isModalOpen && (
-        <div className={s.modalOverlay} onClick={() => setIsModalOpen(false)}>
-          <div className={s.modalDialog} onClick={(e) => e.stopPropagation()}>
-            <div className={s.modalHead}>
-              <h3>{editingPd ? "Edit Perangkat Daerah" : "Tambah Perangkat Daerah Baru"}</h3>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className={s.tableBtn}
-                style={{ fontSize: "1rem", lineHeight: 1, padding: "4px 8px" }}
-              >
-                ✕
-              </button>
+              </div>
             </div>
+          )}
 
-            {formError && (
-              <div className="badge danger" style={{ padding: "8px 12px", width: "100%", borderRadius: 6 }}>
-                {formError}
-              </div>
-            )}
-
-            <form onSubmit={handleSavePd} className={s.modalForm}>
-              <div className={s.formField}>
-                <label>Nama Resmi Unit Kerja / SKPD *</label>
-                <input
-                  type="text"
-                  className="input"
-                  required
-                  placeholder="Contoh: Badan Riset dan Inovasi Daerah"
-                  value={formData.nama}
-                  onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
-                />
-              </div>
-
-              <div className={s.formGrid}>
-                <div className={s.formField}>
-                  <label>Kode Singkat / Alias *</label>
-                  <input
-                    type="text"
-                    className="input"
-                    placeholder="Contoh: BRIDA"
-                    value={formData.kode}
-                    onChange={(e) => setFormData({ ...formData, kode: e.target.value })}
-                  />
+          {/* 6. INTERAKSI & KETANGGAPAN */}
+          {activePage === "interaction" && (
+            <div className={s.gridFlow}>
+              <div className={`card ${s.halfCard}`}>
+                <h4>Status Penanganan Pertanyaan / Aduan (D3)</h4>
+                <div className={s.statBox} style={{ marginBottom: "1rem" }}>
+                  <span className="xs muted">Tingkat Penuntasan Aduan</span>
+                  <h3>{metrics.pctTanggapan.toFixed(1)}%</h3>
+                  <p className="xs faint">
+                    {metrics.tuntasAduan} tertangani dari {metrics.pernahAduan} responden yang pernah mengirim pesan/aduan
+                  </p>
                 </div>
-                <div className={s.formField}>
-                  <label>Kelompok KAK *</label>
-                  <select
-                    className="select"
-                    value={formData.kelompok}
-                    onChange={(e) => setFormData({ ...formData, kelompok: e.target.value })}
+                <div className={s.statBox}>
+                  <span className="xs muted">Kepuasan terhadap Kecepatan & Kejelasan (D4)</span>
+                  <h3>{metrics.avgKepuasanTanggapan.toFixed(1)} / 100</h3>
+                </div>
+              </div>
+
+              <div className={`card ${s.halfCard}`}>
+                <h4>Hambatan Terbesar yang Dihadapi Responden (F1)</h4>
+                <div className={s.barList}>
+                  {Object.entries(metrics.hambatanCounts).map(([key, count]) => {
+                    const pct = metrics.total > 0 ? (count / metrics.total) * 100 : 0;
+                    return (
+                      <div key={key} className={s.barItem}>
+                        <div className="row" style={{ justifyContent: "space-between" }}>
+                          <span className="small capitalize">{key.replace(/_/g, " ")}</span>
+                          <strong>{count} ({pct.toFixed(1)}%)</strong>
+                        </div>
+                        <div className={s.barBg}><div className={s.barFill} style={{ width: `${pct}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 7. 16 INDIKATOR KAK */}
+          {activePage === "indicators" && (
+            <div className={`card ${s.fullCard}`}>
+              <div className={s.paneHead}>
+                <span className="badge accent">Matriks KAK Tabel 10</span>
+                <h3>Daftar 16 Indikator Resmi Survei Media Sosial Pemkab HST 2026</h3>
+              </div>
+              <div className={s.tableWrap}>
+                <table className={s.table}>
+                  <thead>
+                    <tr>
+                      <th>Kode</th>
+                      <th>Nama Indikator</th>
+                      <th>Capaian</th>
+                      <th>Target KAK</th>
+                      <th>Sumber Data</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {indicatorRows
+                      .slice((indPage - 1) * IND_PER_PAGE, indPage * IND_PER_PAGE)
+                      .map((row) => (
+                        <tr key={row.kode}>
+                          <td>
+                            <strong className="badge">{row.kode}</strong>
+                          </td>
+                          <td>{row.nama}</td>
+                          <td>
+                            <strong style={{ color: "var(--primary)" }}>{row.nilai}</strong>
+                          </td>
+                          <td>{row.target}</td>
+                          <td className="small muted">{row.sumber}</td>
+                          <td>
+                            <span className={`badge ${row.status === "Memenuhi" || row.status === "Tinggi" ? "" : "warn"}`}>
+                              {row.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="row" style={{ justifyContent: "space-between", marginTop: "1rem" }}>
+                <span className="small muted">
+                  Halaman {indPage} dari {Math.ceil(indicatorRows.length / IND_PER_PAGE)}
+                </span>
+                <div className="row gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={indPage === 1}
+                    onClick={() => setIndPage((p) => p - 1)}
                   >
-                    <option value="Sekretariat">Sekretariat</option>
-                    <option value="Badan">Badan</option>
-                    <option value="Dinas">Dinas</option>
-                    <option value="Inspektorat">Inspektorat</option>
-                    <option value="Kecamatan">Kecamatan</option>
-                    <option value="UPT">UPT / RSUD</option>
-                    <option value="Lainnya">Lainnya / Vertikal</option>
-                  </select>
+                    ← Sebelumnya
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={indPage >= Math.ceil(indicatorRows.length / IND_PER_PAGE)}
+                    onClick={() => setIndPage((p) => p + 1)}
+                  >
+                    Selanjutnya →
+                  </button>
                 </div>
               </div>
+            </div>
+          )}
 
-              <div className={s.formGrid}>
-                <div className={s.formField}>
-                  <label>Estimasi Jumlah Pegawai</label>
+          {/* 8. DATA MIKRO RESPONDEN */}
+          {activePage === "responses" && (
+            <div className={`card ${s.fullCard}`}>
+              <div className={s.paneHead}>
+                <span className="badge">Tabel Respons</span>
+                <h3>Data Mikro Responden Anonim ({filtered.length} baris)</h3>
+              </div>
+              <div className={s.tableWrap}>
+                <table className={s.table}>
+                  <thead>
+                    <tr>
+                      <th>Waktu</th>
+                      <th>Wilayah</th>
+                      <th>Umur</th>
+                      <th>Gender</th>
+                      <th>Pekerjaan</th>
+                      <th>Klaster</th>
+                      <th>Skor IEMS</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedResponses.map((r) => (
+                      <tr key={r.id}>
+                        <td className="small muted">{new Date(r.created_at).toLocaleString("id-ID")}</td>
+                        <td>
+                          <strong>{kecMap[r.a1] || r.a1}</strong>
+                        </td>
+                        <td>{r.a2}</td>
+                        <td>{r.a3}</td>
+                        <td className="capitalize">{r.a4}</td>
+                        <td>
+                          <span className={`badge ${r.klaster === 1 ? "" : r.klaster === 2 ? "accent" : "warn"}`}>
+                            Klaster {r.klaster}
+                          </span>
+                        </td>
+                        <td>
+                          <strong>{r.skor_iems !== null && r.skor_iems !== undefined ? `${r.skor_iems}` : "—"}</strong>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            style={{ color: "var(--danger)", padding: "4px 8px" }}
+                            disabled={deletingId === r.id}
+                            onClick={() => handleDeleteResp(r.id)}
+                          >
+                            Hapus
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {pagedResponses.length === 0 && (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: "center", padding: "2rem" }}>
+                          Belum ada respons yang sesuai filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="row" style={{ justifyContent: "space-between", marginTop: "1rem" }}>
+                <span className="small muted">
+                  Halaman {respPage} dari {totalRespPages}
+                </span>
+                <div className="row gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={respPage === 1}
+                    onClick={() => setRespPage((p) => p - 1)}
+                  >
+                    ← Sebelumnya
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={respPage >= totalRespPages}
+                    onClick={() => setRespPage((p) => p + 1)}
+                  >
+                    Selanjutnya →
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 9. DAFTAR AKUN RESMI (LAMPIRAN 5) */}
+          {activePage === "accounts" && (
+            <div className={`card ${s.fullCard}`}>
+              <div className={s.paneHead}>
+                <div className="row" style={{ justifyContent: "space-between", width: "100%", alignItems: "center" }}>
+                  <div>
+                    <span className="badge accent">Lampiran 5 KAK</span>
+                    <h3>Daftar Akun Media Sosial Resmi Pemkab HST & OPD ({officialAccounts.length} Instansi)</h3>
+                  </div>
                   <input
-                    type="number"
-                    min="0"
                     className="input"
-                    placeholder="Jumlah ASN/Staf"
-                    value={formData.jumlah_pegawai}
-                    onChange={(e) => setFormData({ ...formData, jumlah_pegawai: e.target.value })}
+                    type="search"
+                    placeholder="Cari dinas atau platform…"
+                    value={accSearch}
+                    onChange={(e) => {
+                      setAccSearch(e.target.value);
+                      setAccPage(1);
+                    }}
+                    style={{ maxWidth: "260px" }}
                   />
                 </div>
-                <div className={s.formField}>
-                  <label>Urutan Tampil Dropdown</label>
-                  <input
-                    type="number"
-                    min="1"
-                    className="input"
-                    value={formData.urutan}
-                    onChange={(e) => setFormData({ ...formData, urutan: parseInt(e.target.value, 10) || 99 })}
-                  />
+              </div>
+              <div className={s.tableWrap}>
+                <table className={s.table}>
+                  <thead>
+                    <tr>
+                      <th>No</th>
+                      <th>Perangkat Daerah / Instansi</th>
+                      <th>Platform</th>
+                      <th>Akun Resmi / Tautan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedAccounts.map((a, idx) => (
+                      <tr key={idx}>
+                        <td>{a.no}</td>
+                        <td>
+                          <strong>{a.instansi}</strong>
+                        </td>
+                        <td>
+                          <span className="badge">{a.platform}</span>
+                        </td>
+                        <td className="small" style={{ wordBreak: "break-all", maxWidth: "340px" }}>
+                          {a.akun}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="row" style={{ justifyContent: "space-between", marginTop: "1rem" }}>
+                <span className="small muted">
+                  Halaman {accPage} dari {totalAccPages}
+                </span>
+                <div className="row gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={accPage === 1}
+                    onClick={() => setAccPage((p) => p - 1)}
+                  >
+                    ← Sebelumnya
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={accPage >= totalAccPages}
+                    onClick={() => setAccPage((p) => p + 1)}
+                  >
+                    Selanjutnya →
+                  </button>
                 </div>
               </div>
-
-              <div className="row" style={{ gap: 8, alignItems: "center" }}>
-                <input
-                  type="checkbox"
-                  id="chk-pd-aktif"
-                  checked={formData.aktif}
-                  onChange={(e) => setFormData({ ...formData, aktif: e.target.checked })}
-                />
-                <label htmlFor="chk-pd-aktif" className="small" style={{ cursor: "pointer" }}>
-                  Status Aktif (muncul pada pilihan kuesioner survei)
-                </label>
-              </div>
-
-              <div className={s.modalActions}>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => setIsModalOpen(false)}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-sm"
-                  disabled={isSaving}
-                >
-                  {isSaving ? "Menyimpan..." : editingPd ? "Perbarui" : "Simpan"}
-                </button>
-              </div>
-            </form>
-          </div>
+            </div>
+          )}
         </div>
-      )}
+      </main>
     </div>
   );
 }
