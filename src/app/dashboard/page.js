@@ -18,46 +18,39 @@ export const instant = false;
 const LOCAL_STORE_PATH = path.join(process.cwd(), ".local_responses.json");
 
 async function getData() {
-  let userEmail = "Tamu (Mode Pratinjau)";
+  let userEmail = "Tamu (Mode Eksekutif)";
   let isLiveDb = false;
   let isSampleData = true;
   let responses = [];
 
   if (isSupabaseConfigured()) {
+    // 1. Cek sesi user jika ada
     try {
       const supabase = await serverClient();
       const {
         data: { user },
       } = await supabase.auth.getUser();
-
       if (user) {
         userEmail = user.email || "admin@hulusungaitengahkab.go.id";
-        try {
-          const adminClient = serviceClient();
-          const { data: respData } = await adminClient
-            .from("responses")
-            .select("*")
-            .eq("periode", PERIODE)
-            .order("created_at", { ascending: false });
-          // Pastikan data yang diambil adalah skema survei medsos (bukan data survei AI lama)
-          const isMedsosSurveyRow =
-            respData &&
-            respData.length > 0 &&
-            (Array.isArray(respData[0].b1) ||
-              respData[0].skor_iems !== undefined ||
-              respData[0].klaster !== undefined);
-
-          if (isMedsosSurveyRow) {
-            responses = respData;
-            isLiveDb = true;
-            isSampleData = false;
-          }
-        } catch (dbErr) {
-          console.warn("Supabase query error:", dbErr.message);
-        }
       }
-    } catch (authErr) {
-      console.warn("Supabase auth check:", authErr.message);
+    } catch {}
+
+    // 2. Ambil data dari tabel surveisosmed.responses
+    try {
+      const client = serviceClient();
+      const { data: respData, error: dbErr } = await client
+        .from("responses")
+        .select("*")
+        .eq("periode", PERIODE)
+        .order("created_at", { ascending: false });
+
+      if (!dbErr && respData && respData.length > 0) {
+        responses = respData;
+        isLiveDb = true;
+        isSampleData = false;
+      }
+    } catch (dbErr) {
+      console.warn("Supabase query error:", dbErr.message);
     }
   }
 
