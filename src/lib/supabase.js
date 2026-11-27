@@ -24,12 +24,22 @@ const ANON = sanitizeKey(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 );
 
+export const DB_SCHEMA = process.env.NEXT_PUBLIC_SUPABASE_SCHEMA || "surveisosmed";
+
 export const isSupabaseConfigured = () => Boolean(URL && ANON);
+
+/** Client umum terkonfigurasi pada skema 'surveisosmed' */
+export const supabase = createClient(URL, ANON, {
+  db: {
+    schema: DB_SCHEMA,
+  },
+});
 
 /** Client server yang membaca/menulis cookie sesi (Server Components, Route Handlers). */
 export async function serverClient() {
   const cookieStore = await cookies();
   return createServerClient(URL, ANON, {
+    db: { schema: DB_SCHEMA },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (list) => {
@@ -48,12 +58,18 @@ export function serviceClient() {
   const rawKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const key = sanitizeKey(rawKey) || ANON;
   if (!URL || !key) throw new Error("Supabase URL atau Key belum dikonfigurasi");
-  return createClient(URL, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(URL, key, {
+    db: { schema: DB_SCHEMA },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 /** Client anon tanpa sesi untuk data publik (daftar Perangkat Daerah, statistik agregat). */
 export function publicClient() {
-  return createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(URL, ANON, {
+    db: { schema: DB_SCHEMA },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 /** Mengembalikan { supabase, user, isAdmin } untuk halaman/route yang dilindungi. */

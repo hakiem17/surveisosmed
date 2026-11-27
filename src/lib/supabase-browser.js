@@ -21,5 +21,9 @@ export function browserClient() {
   const anon = sanitizeKey(
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   );
-  return createBrowserClient(url, anon);
+  return createBrowserClient(url, anon, {
+    db: {
+      schema: process.env.NEXT_PUBLIC_SUPABASE_SCHEMA || "surveisosmed",
+    },
+  });
 }
