@@ -467,7 +467,7 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
 
   const currentStep = steps[stepIndex] || "PS";
 
-  // Load draft from localStorage
+  // Load draft from localStorage on initial mount only
   useEffect(() => {
     if (!startTimeRef.current) {
       startTimeRef.current = Date.now();
@@ -481,14 +481,20 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
       const saved = localStorage.getItem(DRAFT_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed.answers) setAnswers(parsed.answers);
-        if (typeof parsed.stepIndex === "number" && parsed.stepIndex < steps.length) {
+        if (parsed.answers) {
+          const opts = b3Options(parsed.answers.b1, parsed.answers.b1_lain);
+          if (opts.length === 1 && parsed.answers.b2 && parsed.answers.b2 !== "belum_pernah") {
+            parsed.answers.b3 = opts[0].v;
+          }
+          setAnswers(parsed.answers);
+        }
+        if (typeof parsed.stepIndex === "number") {
           setStepIndex(parsed.stepIndex);
         }
       }
     } catch {}
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [steps.length]);
+  }, []);
 
   // Save draft
   useEffect(() => {
@@ -501,49 +507,40 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
     } catch {}
   }, [answers, stepIndex, isDone, isRejected, isOutOfTarget]);
 
-  // Sinkronisasi otomatis B3 berdasarkan pilihan B1 & B2 sesuai kaidah KAK
-  useEffect(() => {
-    // Jika tidak menggunakan medsos atau belum pernah melihat (Klaster 3)
-    if (!answers.b1 || answers.b1.includes("tidak_menggunakan") || answers.b2 === "belum_pernah") {
-      if (answers.b3) {
-        /* eslint-disable react-hooks/set-state-in-effect */
-        setAnswers((prev) => ({ ...prev, b3: null }));
-        /* eslint-enable react-hooks/set-state-in-effect */
-      }
-      return;
-    }
-
-    const opts = b3Options(answers.b1, answers.b1_lain);
-
-    // Sesuai KAK: bila hanya satu platform dipilih pada B1, terisi otomatis
-    if (opts.length === 1) {
-      if (answers.b3 !== opts[0].v) {
-        setAnswers((prev) => ({ ...prev, b3: opts[0].v }));
-      }
-    } else if (opts.length > 1) {
-      // Jika platform yang dipilih di B3 tidak lagi ada di pilihan B1
-      if (answers.b3 && !opts.some((o) => o.v === answers.b3)) {
-        setAnswers((prev) => ({ ...prev, b3: null }));
-      }
-    }
-  }, [answers.b1, answers.b1_lain, answers.b2, answers.b3]);
-
   const setAnswer = (field, val) => {
     setAnswers((prev) => {
       const next = { ...prev, [field]: val };
-      // Auto-select B3 if B1 only has 1 platform
+
+      // Auto-sinkronisasi B3 secara sinkron tanpa re-render loop
       if (field === "b1") {
-        const opts = b3Options(val);
-        if (opts.length === 1) next.b3 = opts[0].v;
-        else if (opts.length > 1 && next.b3 && !opts.some((o) => o.v === next.b3)) {
+        const opts = b3Options(val, next.b1_lain);
+        if (opts.length === 1 && next.b2 && next.b2 !== "belum_pernah") {
+          next.b3 = opts[0].v;
+        } else if (opts.length > 1 && next.b3 && !opts.some((o) => o.v === next.b3)) {
+          next.b3 = null;
+        } else if (opts.length === 0 || (Array.isArray(val) && val.includes("tidak_menggunakan"))) {
           next.b3 = null;
         }
       }
+
+      if (field === "b2") {
+        if (val === "belum_pernah") {
+          next.b3 = null;
+        } else {
+          const opts = b3Options(next.b1, next.b1_lain);
+          if (opts.length === 1) {
+            next.b3 = opts[0].v;
+          }
+        }
+      }
+
       return next;
     });
+
     setErrors((prev) => {
       const next = { ...prev };
       delete next[field];
+      if (field === "b1") delete next.b3;
       return next;
     });
   };
