@@ -9,12 +9,25 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://surveisosmed.hstkab.go.id"),
   title: {
     default: "Survei Efektivitas Media Sosial — Pemkab Hulu Sungai Tengah 2026",
     template: "%s · Survei Medsos Pemkab HST 2026",
   },
   description:
     "Survei Efektivitas Pemanfaatan Media Sosial sebagai Sarana Komunikasi Publik Pemerintah Kabupaten Hulu Sungai Tengah Tahun 2026, diselenggarakan Diskominfo SP Kab. HST. Anonim, 5–7 menit.",
+  openGraph: {
+    title: "Survei Efektivitas Media Sosial — Pemkab Hulu Sungai Tengah 2026",
+    description:
+      "Berikan penilaian dan aspirasi Anda terhadap akun media sosial resmi Pemerintah Kabupaten Hulu Sungai Tengah. Partisipasi Anda sangat berarti demi keterbukaan informasi yang lebih baik.",
+    locale: "id_ID",
+    type: "website",
+    siteName: "Survei Medsos Pemkab HST 2026",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export const viewport = {
