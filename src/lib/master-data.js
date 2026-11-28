@@ -23,12 +23,4 @@ export function getKecamatanList() {
   return KECAMATAN_HST;
 }
 
-// Fallback untuk kompatibilitas master data lama jika dibutuhkan
-export function getLocalPerangkatDaerah() {
-  return KECAMATAN_HST;
-}
-
 export { default as DAFTAR_AKUN_RESMI } from "./official_accounts.json";
-
-export const DEFAULT_PERANGKAT_DAERAH = KECAMATAN_HST;
-export function saveLocalPerangkatDaerah() { return true; }

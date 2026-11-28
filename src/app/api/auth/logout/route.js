@@ -13,6 +13,6 @@ export async function POST(request) {
 
   const response = NextResponse.json({ ok: true });
   // Hapus cookie demo jika ada
-  response.cookies.delete("surveiai_admin_demo");
+  response.cookies.delete("surveimedsos_admin_demo");
   return response;
 }

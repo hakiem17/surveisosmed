@@ -10,7 +10,7 @@ export function ThemeToggle({ className = "", compact = false }) {
     // Sinkronisasi dengan localStorage atau atribut data-theme setelah hidrasi
     let current = "dark";
     try {
-      const saved = localStorage.getItem("surveiai-theme");
+      const saved = localStorage.getItem("surveimedsos-theme");
       const domTheme = document.documentElement.getAttribute("data-theme");
       current = saved || domTheme || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
     } catch {}
