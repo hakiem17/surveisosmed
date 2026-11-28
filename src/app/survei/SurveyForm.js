@@ -87,22 +87,29 @@ function Question({ code, title, hint, error, children, id }) {
 function RadioCards({ name, options, value, onChange, cols = 1 }) {
   return (
     <div className={s.opts} style={{ "--cols": cols }}>
-      {options.map((o) => (
-        <label key={o.v} className={`${s.opt} ${value === o.v ? s.optOn : ""}`}>
-          <input
-            type="radio"
-            name={name}
-            value={o.v}
-            checked={value === o.v}
-            onChange={() => onChange(o.v)}
-          />
-          <span className={s.radio} aria-hidden="true" />
-          <span className={s.optText}>
-            {o.l}
-            {o.d && <small>{o.d}</small>}
-          </span>
-        </label>
-      ))}
+      {options.map((o) => {
+        const checked = value === o.v;
+        return (
+          <label
+            key={o.v}
+            className={`${s.opt} ${checked ? s.optOn : ""}`}
+            onClick={() => onChange(o.v)}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={o.v}
+              checked={checked}
+              onChange={() => onChange(o.v)}
+            />
+            <span className={s.radio} aria-hidden="true" />
+            <span className={s.optText}>
+              {o.l}
+              {o.d && <small>{o.d}</small>}
+            </span>
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -121,7 +128,16 @@ function CheckCards({ name, options, value = [], onChange, max, other, onOther, 
           const on = value.includes(o.v);
           const disabled = !on && atMax && !o.exclusive;
           return (
-            <label key={o.v} className={`${s.opt} ${on ? s.optOn : ""} ${disabled ? s.optOff : ""}`}>
+            <label
+              key={o.v}
+              className={`${s.opt} ${on ? s.optOn : ""} ${disabled ? s.optOff : ""}`}
+              onClick={(e) => {
+                if (disabled) return;
+                if (e.target.tagName !== "INPUT") {
+                  onChange(toggleMulti(value, o.v, o.exclusive));
+                }
+              }}
+            >
               <input
                 type="checkbox"
                 name={name}
@@ -497,6 +513,33 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
       );
     } catch {}
   }, [answers, stepIndex, isDone, isRejected, isOutOfTarget]);
+
+  // Sinkronisasi otomatis B3 berdasarkan pilihan B1 & B2 sesuai kaidah KAK
+  useEffect(() => {
+    // Jika tidak menggunakan medsos atau belum pernah melihat (Klaster 3)
+    if (!answers.b1 || answers.b1.includes("tidak_menggunakan") || answers.b2 === "belum_pernah") {
+      if (answers.b3) {
+        /* eslint-disable react-hooks/set-state-in-effect */
+        setAnswers((prev) => ({ ...prev, b3: null }));
+        /* eslint-enable react-hooks/set-state-in-effect */
+      }
+      return;
+    }
+
+    const opts = b3Options(answers.b1, answers.b1_lain);
+
+    // Sesuai KAK: bila hanya satu platform dipilih pada B1, terisi otomatis
+    if (opts.length === 1) {
+      if (answers.b3 !== opts[0].v) {
+        setAnswers((prev) => ({ ...prev, b3: opts[0].v }));
+      }
+    } else if (opts.length > 1) {
+      // Jika platform yang dipilih di B3 tidak lagi ada di pilihan B1
+      if (answers.b3 && !opts.some((o) => o.v === answers.b3)) {
+        setAnswers((prev) => ({ ...prev, b3: null }));
+      }
+    }
+  }, [answers.b1, answers.b1_lain, answers.b2, answers.b3]);
 
   const setAnswer = (field, val) => {
     setAnswers((prev) => {
@@ -928,15 +971,69 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
                     id="q-b3"
                     code="B3"
                     title="Melalui media sosial apa Anda paling sering melihat informasi dari akun resmi Pemkab HST?"
-                    hint="Pilihan diambil dari media sosial yang Anda gunakan pada pertanyaan B1."
+                    hint="Pilihan otomatis disesuaikan dengan media sosial yang Anda pilih pada pertanyaan B1."
                     error={errors.b3}
                   >
-                    <RadioCards
-                      name="b3"
-                      options={b3Options(answers.b1)}
-                      value={answers.b3}
-                      onChange={(v) => setAnswer("b3", v)}
-                    />
+                    {(() => {
+                      const opts = b3Options(answers.b1, answers.b1_lain);
+                      if (opts.length === 0) {
+                        return (
+                          <div
+                            style={{
+                              padding: "1rem 1.25rem",
+                              borderRadius: "12px",
+                              background: "var(--surface-2)",
+                              border: "1px dashed var(--border-strong)",
+                              color: "var(--text-2)",
+                              fontSize: "0.9rem",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "10px",
+                            }}
+                          >
+                            <span style={{ fontSize: "1.2rem" }}>ℹ️</span>
+                            <span>
+                              Silakan pilih minimal satu media sosial yang Anda gunakan pada <strong>Pertanyaan B1</strong> di atas terlebih dahulu.
+                            </span>
+                          </div>
+                        );
+                      }
+
+                      if (opts.length === 1) {
+                        return (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                            <div
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                fontSize: "0.82rem",
+                                color: "var(--primary)",
+                                fontWeight: "600",
+                                marginBottom: "2px",
+                              }}
+                            >
+                              <span>✓ Terisi otomatis karena hanya 1 media sosial yang Anda pilih pada B1:</span>
+                            </div>
+                            <RadioCards
+                              name="b3"
+                              options={opts}
+                              value={answers.b3 || opts[0].v}
+                              onChange={(v) => setAnswer("b3", v)}
+                            />
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <RadioCards
+                          name="b3"
+                          options={opts}
+                          value={answers.b3}
+                          onChange={(v) => setAnswer("b3", v)}
+                        />
+                      );
+                    })()}
                   </Question>
                 )}
               </>

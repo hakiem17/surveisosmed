@@ -188,13 +188,15 @@ export function isKlaster12(ans = {}) {
 /**
  * Opsi dropdown B3 dinamis dari platform yang dipilih di B1
  */
-export function b3Options(b1Answers = []) {
+export function b3Options(b1Answers = [], b1Lain = "") {
   if (!Array.isArray(b1Answers) || b1Answers.length === 0) return [];
   const b1Filtered = b1Answers.filter((v) => v !== "tidak_menggunakan");
-  return OPT.B1.filter((o) => b1Filtered.includes(o.v)).map((o) => ({
-    v: o.v,
-    l: o.l,
-  }));
+  return OPT.B1.filter((o) => b1Filtered.includes(o.v)).map((o) => {
+    if (o.v === "lainnya" && b1Lain && b1Lain.trim()) {
+      return { v: o.v, l: `Lainnya: ${b1Lain.trim()}` };
+    }
+    return { v: o.v, l: o.l };
+  });
 }
 
 /**
@@ -319,7 +321,10 @@ export function validateSection(stepKey, ans = {}) {
     if (!tidakMedsos) {
       if (!ans.b2) err.b2 = "Pilih status Anda terhadap akun resmi Pemkab HST / Perangkat Daerah.";
       if (ans.b2 && ans.b2 !== "belum_pernah") {
-        if (!ans.b3) err.b3 = "Pilih platform yang paling sering Anda pakai untuk melihat informasi Pemkab HST.";
+        const b1HasOptions = Array.isArray(ans.b1) && ans.b1.some((x) => x !== "tidak_menggunakan");
+        if (b1HasOptions && !ans.b3) {
+          err.b3 = "Pilih platform media sosial yang paling sering Anda pakai untuk melihat informasi Pemkab HST.";
+        }
       }
     }
 
