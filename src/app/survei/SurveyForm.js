@@ -507,6 +507,30 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
     } catch {}
   }, [answers, stepIndex, isDone, isRejected, isOutOfTarget]);
 
+  // Otomatis scroll ke paling atas setiap perpindahan langkah (stepIndex)
+  useEffect(() => {
+    const scrollToTop = () => {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        if (formRef.current) {
+          formRef.current.scrollIntoView({ behavior: "instant", block: "start" });
+        }
+      } catch {
+        window.scrollTo(0, 0);
+      }
+    };
+
+    scrollToTop();
+    const timer = setTimeout(scrollToTop, 20);
+    const frameId = requestAnimationFrame(scrollToTop);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frameId);
+    };
+  }, [stepIndex]);
+
   const setAnswer = (field, val) => {
     setAnswers((prev) => {
       const next = { ...prev, [field]: val };
@@ -550,6 +574,7 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
     if (currentStep === "PS") {
       if (answers.ps === "tidak") {
         setIsRejected(true);
+        window.scrollTo(0, 0);
         try {
           localStorage.removeItem(DRAFT_KEY);
         } catch {}
@@ -561,6 +586,7 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
     if (currentStep === "A") {
       if (answers.a2 === "u17" && answers.a2_nikah === "belum") {
         setIsOutOfTarget(true);
+        window.scrollTo(0, 0);
         try {
           localStorage.removeItem(DRAFT_KEY);
         } catch {}
@@ -580,7 +606,7 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
     setErrors({});
     if (stepIndex < steps.length - 1) {
       setStepIndex((idx) => idx + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo(0, 0);
     } else {
       handleSubmit();
     }
@@ -589,7 +615,7 @@ export default function SurveyForm({ kecamatanList = [], officialAccounts = [] }
   const handleBack = () => {
     if (stepIndex > 0) {
       setStepIndex((idx) => idx - 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo(0, 0);
     }
   };
 
