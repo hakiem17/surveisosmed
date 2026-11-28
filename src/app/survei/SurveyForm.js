@@ -90,11 +90,7 @@ function RadioCards({ name, options, value, onChange, cols = 1 }) {
       {options.map((o) => {
         const checked = value === o.v;
         return (
-          <label
-            key={o.v}
-            className={`${s.opt} ${checked ? s.optOn : ""}`}
-            onClick={() => onChange(o.v)}
-          >
+          <label key={o.v} className={`${s.opt} ${checked ? s.optOn : ""}`}>
             <input
               type="radio"
               name={name}
@@ -128,16 +124,7 @@ function CheckCards({ name, options, value = [], onChange, max, other, onOther, 
           const on = value.includes(o.v);
           const disabled = !on && atMax && !o.exclusive;
           return (
-            <label
-              key={o.v}
-              className={`${s.opt} ${on ? s.optOn : ""} ${disabled ? s.optOff : ""}`}
-              onClick={(e) => {
-                if (disabled) return;
-                if (e.target.tagName !== "INPUT") {
-                  onChange(toggleMulti(value, o.v, o.exclusive));
-                }
-              }}
-            >
+            <label key={o.v} className={`${s.opt} ${on ? s.optOn : ""} ${disabled ? s.optOff : ""}`}>
               <input
                 type="checkbox"
                 name={name}
