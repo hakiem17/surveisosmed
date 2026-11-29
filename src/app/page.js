@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { isSupabaseConfigured, publicClient } from "@/lib/supabase";
+import { isSupabaseConfigured, serviceClient } from "@/lib/supabase";
 import { PERIODE } from "@/lib/survey";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -13,12 +13,26 @@ export const instant = false;
 async function getStats() {
   if (isSupabaseConfigured()) {
     try {
-      const { data, error } = await publicClient().rpc("public_stats", { p_periode: PERIODE });
-      if (!error && data) return data;
-    } catch {}
+      const client = serviceClient();
+      const { data, count, error } = await client
+        .from("responses")
+        .select("a1", { count: "exact" })
+        .eq("periode", PERIODE)
+        .eq("consent", true);
+
+      if (!error && (count !== null || data)) {
+        const wilSet = new Set((data || []).map((x) => x.a1).filter(Boolean));
+        return {
+          responden: count ?? (data ? data.length : 0),
+          wilayah: wilSet.size,
+        };
+      }
+    } catch (e) {
+      console.warn("Gagal mengambil statistik responden dari Supabase:", e);
+    }
   }
 
-  // Fallback membaca .local_responses.json
+  // Fallback membaca .local_responses.json jika mode offline
   try {
     const p = path.join(process.cwd(), ".local_responses.json");
     if (fs.existsSync(p)) {
@@ -33,7 +47,7 @@ async function getStats() {
     }
   } catch {}
 
-  return null;
+  return { responden: 0, wilayah: 0 };
 }
 
 const SECTIONS = [
@@ -150,9 +164,9 @@ export default async function Home() {
             <div className={s.heroCardHead}>
               <div>
                 <p className="xs faint">PARTISIPASI SAAT INI</p>
-                <p className={s.bigNum}>{stats ? fmt(stats.responden) : "—"}</p>
+                <p className={s.bigNum}>{stats ? fmt(stats.responden) : "0"}</p>
                 <p className="small muted">
-                  responden{stats ? ` dari ${fmt(stats.wilayah || 11)} wilayah kecamatan` : ""}
+                  responden{stats?.wilayah ? ` dari ${fmt(stats.wilayah)} wilayah kecamatan` : " terdaftar"}
                 </p>
               </div>
               <span className="badge accent">Live</span>
